@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, usePage } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -152,12 +152,64 @@ const STUDENT_DIRECTORY: Record<string, StudentRecord> = {
 
 export default function StudentDetailPage() {
   const { userId, name: currentUserName } = useAppUser();
-  const { props } = usePage<{ studentId?: string }>();
+  const { props } = usePage<{ studentId?: string; student?: any }>();
   const studentKey =
     props.studentId && STUDENT_DIRECTORY[props.studentId] ? props.studentId : "student-1";
 
-  const [student, setStudent] = useState<StudentRecord>(STUDENT_DIRECTORY[studentKey]!);
-  const [activitiesList, setActivitiesList] = useState<MockActivity[]>(getStoredActivities);
+  const getInitialStudent = (): StudentRecord => {
+    if (props.student) {
+      const s = props.student;
+      const placement = s.placements?.[0];
+      return {
+        id: String(s.id),
+        name: s.user?.name ?? "Student",
+        regNo: s.student_number || `REG/${s.id}`,
+        role: s.program?.name ? `${s.program.name} Intern` : "Software Engineering Intern",
+        department: placement?.organization?.industry ?? "Product Engineering",
+        company: placement?.organization?.name ?? "TechCorp Uganda Ltd",
+        degree: s.program?.name ?? "BSc. Computer Science",
+        institution: s.program?.department?.university?.name ?? "Makerere University",
+        email: s.user?.email ?? "",
+        phone: s.phone ?? "+256 700 000 000",
+        mentor: placement?.supervisor?.user?.name ?? "Eng. James Otieno",
+        academicSupervisor: "Dr. Peter Kamau",
+        daysLogged: s.attendances?.length ?? (placement?.logbooks?.length ?? 18),
+        requiredDays: 60,
+        attendanceRate: "97.5%",
+        todayCheckIn: "08:52 AM",
+        todayCheckOut: "05:06 PM",
+        attendanceVerified: true,
+      };
+    }
+    return STUDENT_DIRECTORY[studentKey]!;
+  };
+
+  const [student, setStudent] = useState<StudentRecord>(getInitialStudent);
+  const [activitiesList, setActivitiesList] = useState<MockActivity[]>(() => {
+    if (props.student?.placements?.[0]?.logbooks?.length > 0) {
+      const p = props.student.placements[0];
+      return p.logbooks.map((l: any) => ({
+        id: String(l.id),
+        student_id: String(props.student.id),
+        internship_id: String(p.id ?? "intern-1"),
+        activity_date: l.log_date ? String(l.log_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
+        arrival_time: "08:30",
+        departure_time: "17:00",
+        title: l.activities ? l.activities.split("\n")[0].slice(0, 70) : "Daily Log",
+        description: l.activities || "",
+        tools_used: l.skills_learned ? l.skills_learned.split(",").map((s: string) => s.trim()).filter(Boolean) : ["Git", "IDE"],
+        skills_gained: l.skills_learned ? l.skills_learned.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
+        challenges: l.challenges || null,
+        solutions: null,
+        status: l.status || "submitted",
+        submitted_at: l.created_at || null,
+        supervisor_feedback: l.supervisor_comments || null,
+        reviewed_by: l.reviewed_by ? String(l.reviewed_by) : null,
+        reviewed_at: l.reviewed_at || null,
+      }));
+    }
+    return getStoredActivities();
+  });
   const [evalList, setEvalList] = useState<MockEvaluation[]>(getStoredEvaluations);
   const [logComments, setLogComments] = useState<Record<string, string>>({});
   const [logWarnings, setLogWarnings] = useState<Record<string, string>>({});
@@ -189,8 +241,8 @@ export default function StudentDetailPage() {
   });
 
   useEffect(() => {
-    setStudent(STUDENT_DIRECTORY[studentKey]!);
-  }, [studentKey]);
+    setStudent(getInitialStudent());
+  }, [studentKey, props.student]);
 
   useEffect(() => {
     const sync = () => {
@@ -265,7 +317,20 @@ export default function StudentDetailPage() {
     const commentText = (logComments[act.id] ?? "").trim();
 
     approveOrCorrectActivity(act.id, status, userId, commentText);
-    setActivitiesList(getStoredActivities());
+    setActivitiesList((prev) =>
+      prev.map((a) => (a.id === act.id ? { ...a, status, supervisor_feedback: commentText } : a)),
+    );
+
+    if (act.id && !isNaN(Number(act.id))) {
+      router.put(`/logbooks/${act.id}`, {
+        status,
+        supervisor_comments: commentText,
+      }, {
+        preserveScroll: true,
+        onError: () => toast.error("Could not sync sign-off to server"),
+      });
+    }
+
     setLogComments((prev) => ({ ...prev, [act.id]: "" }));
     setEditingLogId(null);
     setPendingDecision(null);
@@ -324,6 +389,21 @@ export default function StudentDetailPage() {
     const updated = [newEval, ...evalList];
     setEvalList(updated);
     saveStoredEvaluations(updated);
+
+    router.post("/evaluations", {
+      student_id: student.id,
+      period: gradingForm.period,
+      technical: t,
+      punctuality: a,
+      communication: c,
+      problem_solving: ps,
+      recommendation: gradingForm.recommendation,
+      comments: gradingForm.mentorComments.trim(),
+    }, {
+      preserveScroll: true,
+      onError: () => toast.error("Could not sync evaluation to server"),
+    });
+
     setGradingForm((prev) => ({ ...prev, mentorComments: "" }));
     setGradeWarning(null);
     setConfirmGradeOpen(false);

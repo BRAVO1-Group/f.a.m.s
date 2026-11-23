@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { router, usePage } from "@inertiajs/react";
 import { Building2, Loader2, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -46,8 +47,44 @@ import {
 } from "@/lib/mock-data";
 
 export default function AdminPage() {
-  const [orgsList, setOrgsList] = useState<MockOrganization[]>(getStoredOrganizations);
-  const [placementsList, setPlacementsList] = useState<MockInternship[]>(getStoredInternships);
+  const { props } = usePage<{
+    placements?: any[];
+    students?: any[];
+    supervisors?: any[];
+    organizations?: any[];
+  }>();
+
+  const [orgsList, setOrgsList] = useState<MockOrganization[]>(() => {
+    if (props.organizations && props.organizations.length > 0) {
+      return props.organizations.map((o: any) => ({
+        id: String(o.id),
+        name: o.name,
+        industry: o.industry || "Technology & Services",
+        address: o.address || "Kampala, Uganda",
+        contact_person: "HR Department",
+        contact_email: o.email || "info@organization.org",
+      }));
+    }
+    return getStoredOrganizations();
+  });
+
+  const [placementsList, setPlacementsList] = useState<MockInternship[]>(() => {
+    if (props.placements && props.placements.length > 0) {
+      return props.placements.map((p: any) => ({
+        id: String(p.id),
+        student_id: String(p.student_id),
+        organization_id: String(p.organization_id),
+        supervisor_id: p.supervisor_id ? String(p.supervisor_id) : null,
+        position: p.description || "Software Engineering Intern",
+        department: p.organization?.industry || "Engineering",
+        start_date: p.start_date ? String(p.start_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
+        end_date: p.end_date ? String(p.end_date).slice(0, 10) : new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10),
+        status: p.status || "active",
+        required_days: 60,
+      }));
+    }
+    return getStoredInternships();
+  });
 
   const [orgOpen, setOrgOpen] = useState(false);
   const [editingOrgId, setEditingOrgId] = useState<string | null>(null);
@@ -77,21 +114,56 @@ export default function AdminPage() {
     required_days: 60,
   });
 
+  useEffect(() => {
+    if (props.placements && props.placements.length > 0) {
+      const serverPlacements: MockInternship[] = props.placements.map((p: any) => ({
+        id: String(p.id),
+        student_id: String(p.student_id),
+        organization_id: String(p.organization_id),
+        supervisor_id: p.supervisor_id ? String(p.supervisor_id) : null,
+        position: p.description || "Software Engineering Intern",
+        department: p.organization?.industry || "Engineering",
+        start_date: p.start_date ? String(p.start_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
+        end_date: p.end_date ? String(p.end_date).slice(0, 10) : new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10),
+        status: p.status || "active",
+        required_days: 60,
+      }));
+      setPlacementsList(serverPlacements);
+    }
+  }, [props.placements]);
+
   const people = profiles.map((p) => ({
     ...p,
     roles: userRoles.filter((r) => r.user_id === p.id).map((r) => r.role as string),
   }));
 
-  const students = people.filter((p) => p.roles.includes("student"));
-  const supervisors = people.filter((p) => p.roles.includes("supervisor"));
+  const students = props.students && props.students.length > 0
+    ? props.students.map((s: any) => ({
+        id: String(s.id),
+        full_name: s.user?.name ?? "Student",
+        email: s.user?.email ?? "",
+        roles: ["student"],
+      }))
+    : people.filter((p) => p.roles.includes("student"));
+
+  const supervisors = props.supervisors && props.supervisors.length > 0
+    ? props.supervisors.map((s: any) => ({
+        id: String(s.id),
+        full_name: s.user?.name ?? "Supervisor",
+        email: s.user?.email ?? "",
+        roles: ["supervisor"],
+      }))
+    : people.filter((p) => p.roles.includes("supervisor"));
 
   const nameOf = (id: string | null) => {
     if (!id) return "—";
+    const foundProp = [...students, ...supervisors].find((x: any) => String(x.id) === String(id));
+    if (foundProp?.full_name) return foundProp.full_name;
     const p = people.find((x) => x.id === id);
-    return p?.full_name || p?.email || "Unknown";
+    return p?.full_name || p?.email || `ID #${id}`;
   };
 
-  const orgNameOf = (id: string) => orgsList.find((o) => o.id === id)?.name ?? "—";
+  const orgNameOf = (id: string) => orgsList.find((o) => String(o.id) === String(id))?.name ?? "—";
 
   function openEditOrg(item: MockOrganization) {
     setEditingOrgId(item.id);
@@ -159,7 +231,16 @@ export default function AdminPage() {
       return;
     }
     setSavingPlace(true);
-    await new Promise((r) => setTimeout(r, 400));
+
+    const backendPayload = {
+      student_id: place.student_id,
+      organization_id: place.organization_id,
+      supervisor_id: place.supervisor_id || null,
+      start_date: place.start_date,
+      end_date: place.end_date,
+      status: "active",
+      description: `${place.position} - ${place.department}`,
+    };
 
     if (editingPlaceId) {
       const updated = placementsList.map((i) =>
@@ -167,6 +248,14 @@ export default function AdminPage() {
       );
       setPlacementsList(updated);
       saveStoredInternships(updated);
+
+      if (!isNaN(Number(editingPlaceId))) {
+        router.put(`/placements/${editingPlaceId}`, backendPayload, {
+          preserveScroll: true,
+          onError: () => toast.error("Could not sync placement update to server"),
+        });
+      }
+
       setEditingPlaceId(null);
       toast.success("Placement updated");
     } else {
@@ -174,6 +263,12 @@ export default function AdminPage() {
       const updated = [newPlacement, ...placementsList];
       setPlacementsList(updated);
       saveStoredInternships(updated);
+
+      router.post("/placements", backendPayload, {
+        preserveScroll: true,
+        onError: () => toast.error("Could not sync placement to server"),
+      });
+
       toast.success("Placement created");
     }
 
@@ -463,6 +558,14 @@ export default function AdminPage() {
             const updated = placementsList.filter((p) => p.id !== deletingPlace.id);
             setPlacementsList(updated);
             saveStoredInternships(updated);
+
+            if (!isNaN(Number(deletingPlace.id))) {
+              router.delete(`/placements/${deletingPlace.id}`, {
+                preserveScroll: true,
+                onError: () => toast.error("Could not delete placement from server"),
+              });
+            }
+
             setDeletingPlace(null);
             toast.success("Placement deleted");
           }

@@ -26,8 +26,19 @@ class Student extends Model
     {
         return $this->belongsTo(Program::class);
     }
+
     public function placements(): HasMany
-   { 
-    return $this->hasMany(Placement::class);
-   }
+    { 
+        return $this->hasMany(Placement::class);
+    }
+
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
+    }
+
+    public function evaluations(): HasMany
+    {
+        return $this->hasMany(Evaluation::class);
+    }
 }

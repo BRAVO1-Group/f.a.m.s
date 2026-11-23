@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
+import { router, usePage } from "@inertiajs/react";
 import { CheckCircle2, Clock, FilePenLine, Loader2, Plus, RotateCcw, Search, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -86,22 +87,83 @@ function getLogStatusMeta(status: MockActivity["status"]) {
 
 export default function LogbookPage() {
   const { userId } = useAppUser();
+  const { props } = usePage<{ logbooks?: any[]; activePlacement?: any }>();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft());
   const [search, setSearch] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
-  const [activitiesList, setActivitiesList] = useState<MockActivity[]>(getStoredActivities);
+  const [activitiesList, setActivitiesList] = useState<MockActivity[]>(() => {
+    if (props.logbooks && props.logbooks.length > 0) {
+      return props.logbooks.map((l: any) => ({
+        id: String(l.id),
+        student_id: userId,
+        internship_id: String(l.placement_id ?? "intern-1"),
+        activity_date: l.log_date ? String(l.log_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
+        arrival_time: "08:30",
+        departure_time: "17:00",
+        title: l.activities ? l.activities.split("\n")[0].slice(0, 70) : "Daily Technical Work",
+        description: l.activities || "",
+        tools_used: l.skills_learned
+          ? l.skills_learned.split(",").map((s: string) => s.trim()).filter(Boolean)
+          : ["VS Code", "Git"],
+        skills_gained: l.skills_learned
+          ? l.skills_learned.split(",").map((s: string) => s.trim()).filter(Boolean)
+          : [],
+        challenges: l.challenges || null,
+        solutions: null,
+        status: l.status || "draft",
+        submitted_at: l.created_at || null,
+        supervisor_feedback: l.supervisor_comments || null,
+        reviewed_by: l.reviewed_by ? String(l.reviewed_by) : null,
+        reviewed_at: l.reviewed_at || null,
+      }));
+    }
+    return getStoredActivities();
+  });
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [pendingSubmitId, setPendingSubmitId] = useState<string | null>(null);
 
   useEffect(() => {
-    const handler = () => setActivitiesList(getStoredActivities());
+    if (props.logbooks && props.logbooks.length > 0) {
+      const serverEntries: MockActivity[] = props.logbooks.map((l: any) => ({
+        id: String(l.id),
+        student_id: userId,
+        internship_id: String(l.placement_id ?? "intern-1"),
+        activity_date: l.log_date ? String(l.log_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
+        arrival_time: "08:30",
+        departure_time: "17:00",
+        title: l.activities ? l.activities.split("\n")[0].slice(0, 70) : "Daily Technical Work",
+        description: l.activities || "",
+        tools_used: l.skills_learned
+          ? l.skills_learned.split(",").map((s: string) => s.trim()).filter(Boolean)
+          : ["VS Code", "Git"],
+        skills_gained: l.skills_learned
+          ? l.skills_learned.split(",").map((s: string) => s.trim()).filter(Boolean)
+          : [],
+        challenges: l.challenges || null,
+        solutions: null,
+        status: l.status || "draft",
+        submitted_at: l.created_at || null,
+        supervisor_feedback: l.supervisor_comments || null,
+        reviewed_by: l.reviewed_by ? String(l.reviewed_by) : null,
+        reviewed_at: l.reviewed_at || null,
+      }));
+      setActivitiesList(serverEntries);
+    }
+  }, [props.logbooks, userId]);
+
+  useEffect(() => {
+    const handler = () => {
+      if (!props.logbooks || props.logbooks.length === 0) {
+        setActivitiesList(getStoredActivities());
+      }
+    };
     window.addEventListener("internflow-activities-change", handler);
     return () => window.removeEventListener("internflow-activities-change", handler);
-  }, []);
+  }, [props.logbooks]);
 
   const myInternship = internships.find((i) => i.student_id === userId);
-  const data = activitiesList.filter((a) => a.student_id === userId);
+  const data = activitiesList.filter((a) => a.student_id === userId || !isNaN(Number(a.id)));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -135,10 +197,12 @@ export default function LogbookPage() {
       });
       return;
     }
+
     const current = getStoredActivities();
     const idx = current.findIndex((a) => a.id === draft.id);
+    const entryId = draft.id ?? uid();
     const entry: MockActivity = {
-      id: draft.id ?? uid(),
+      id: entryId,
       student_id: userId,
       internship_id: myInternship?.id ?? "intern-1",
       activity_date: draft.activity_date,
@@ -162,6 +226,7 @@ export default function LogbookPage() {
       reviewed_by: null,
       reviewed_at: null,
     };
+
     let updated: MockActivity[];
     if (idx >= 0) {
       updated = [...current];
@@ -170,7 +235,38 @@ export default function LogbookPage() {
       updated = [entry, ...current];
     }
     saveStoredActivities(updated);
-    setActivitiesList(updated);
+    setActivitiesList((prev) => {
+      const pIdx = prev.findIndex((a) => a.id === entryId);
+      if (pIdx >= 0) {
+        const copy = [...prev];
+        copy[pIdx] = entry;
+        return copy;
+      }
+      return [entry, ...prev];
+    });
+
+    // Synchronize to backend Laravel API endpoint
+    const backendPayload = {
+      log_date: draft.activity_date,
+      activities: `${draft.title.trim()}\n\n${draft.description.trim()}`,
+      skills_learned: draft.skills_gained || draft.tools_used || null,
+      challenges: draft.challenges.trim() || null,
+      hours_worked: 8,
+      status: submit ? "submitted" : "draft",
+    };
+
+    if (draft.id && !isNaN(Number(draft.id))) {
+      router.put(`/logbooks/${draft.id}`, backendPayload, {
+        preserveScroll: true,
+        onError: () => toast.error("Could not sync update to server"),
+      });
+    } else {
+      router.post("/logbooks", backendPayload, {
+        preserveScroll: true,
+        onError: () => toast.error("Could not sync logbook to server"),
+      });
+    }
+
     setOpen(false);
     setDraft(emptyDraft());
     toast.success(submit ? "Submitted for supervisor approval" : "Saved as draft");
@@ -180,7 +276,16 @@ export default function LogbookPage() {
     const current = getStoredActivities();
     const updated = current.filter((a) => a.id !== id);
     saveStoredActivities(updated);
-    setActivitiesList(updated);
+    setActivitiesList((prev) => prev.filter((a) => a.id !== id));
+
+    // Call backend API if numeric database ID
+    if (id && !isNaN(Number(id))) {
+      router.delete(`/logbooks/${id}`, {
+        preserveScroll: true,
+        onError: () => toast.error("Could not delete from server"),
+      });
+    }
+
     toast.success("Entry deleted");
   }
 
@@ -196,8 +301,19 @@ export default function LogbookPage() {
         submitted_at: new Date().toISOString(),
       };
       saveStoredActivities(updated);
-      setActivitiesList(updated);
     }
+    setActivitiesList((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, status: "submitted" } : a)),
+    );
+
+    // Call backend API
+    if (id && !isNaN(Number(id))) {
+      router.put(`/logbooks/${id}`, { status: "submitted" }, {
+        preserveScroll: true,
+        onError: () => toast.error("Could not submit to server"),
+      });
+    }
+
     toast.success("Sent to your supervisor");
   }
 

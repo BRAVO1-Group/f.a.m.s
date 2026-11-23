@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { router, usePage } from "@inertiajs/react";
 import { Award, CheckCircle2, FileCheck, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,14 +43,70 @@ import {
 
 export default function EvaluationsPage() {
   const { name } = useAppUser();
-  const [evalList, setEvalList] = useState<MockEvaluation[]>(getStoredEvaluations);
+  const { props } = usePage<{ evaluations?: any[]; cohort?: any[] }>();
+  const [evalList, setEvalList] = useState<MockEvaluation[]>(() => {
+    if (props.evaluations && props.evaluations.length > 0) {
+      return props.evaluations.map((ev: any) => ({
+        id: String(ev.id),
+        student_id: String(ev.student_id),
+        supervisor_id: String(ev.supervisor_id ?? "supervisor-1"),
+        internship_id: String(ev.placement_id ?? "intern-1"),
+        evaluation_date: ev.created_at ? String(ev.created_at).slice(0, 10) : new Date().toISOString().slice(0, 10),
+        period: ev.period,
+        ratings: {
+          technical: Number(ev.technical),
+          punctuality: Number(ev.punctuality),
+          communication: Number(ev.communication),
+          problem_solving: Number(ev.problem_solving),
+        },
+        overall_score: Number(ev.score),
+        grade: ev.grade,
+        recommendation: ev.recommendation,
+        comments: ev.comments,
+        supervisor_name: ev.supervisor?.user?.name || name || "James Otieno",
+      }));
+    }
+    return getStoredEvaluations();
+  });
   const [evalOpen, setEvalOpen] = useState(false);
   const [editingEvalId, setEditingEvalId] = useState<string | null>(null);
   const [deletingEval, setDeletingEval] = useState<MockEvaluation | null>(null);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
 
+  useEffect(() => {
+    if (props.evaluations && props.evaluations.length > 0) {
+      const serverEvals: MockEvaluation[] = props.evaluations.map((ev: any) => ({
+        id: String(ev.id),
+        student_id: String(ev.student_id),
+        supervisor_id: String(ev.supervisor_id ?? "supervisor-1"),
+        internship_id: String(ev.placement_id ?? "intern-1"),
+        evaluation_date: ev.created_at ? String(ev.created_at).slice(0, 10) : new Date().toISOString().slice(0, 10),
+        period: ev.period,
+        ratings: {
+          technical: Number(ev.technical),
+          punctuality: Number(ev.punctuality),
+          communication: Number(ev.communication),
+          problem_solving: Number(ev.problem_solving),
+        },
+        overall_score: Number(ev.score),
+        grade: ev.grade,
+        recommendation: ev.recommendation,
+        comments: ev.comments,
+        supervisor_name: ev.supervisor?.user?.name || name || "James Otieno",
+      }));
+      setEvalList(serverEvals);
+    }
+  }, [props.evaluations, name]);
+
+  const universityCohort = props.cohort && props.cohort.length > 0 ? props.cohort : [
+    { studentId: "student-1", name: "Alice Wanjiku", regNo: "CS/2021/0042", company: "TechCorp" },
+    { studentId: "student-2", name: "Brian Mwangi", regNo: "CS/2021/0088", company: "Safaricom" },
+    { studentId: "student-3", name: "Carol Achieng", regNo: "CS/2021/0015", company: "KCB" },
+    { studentId: "student-4", name: "Kevin Kiprono", regNo: "CS/2021/0104", company: "TechCorp" },
+  ];
+
   // Form state
-  const [studentId, setStudentId] = useState("student-1");
+  const [studentId, setStudentId] = useState(() => universityCohort[0]?.studentId || "student-1");
   const [period, setPeriod] = useState<"Mid-Term" | "Final Assessment">("Mid-Term");
   const [technical, setTechnical] = useState("5");
   const [punctuality, setPunctuality] = useState("5");
@@ -59,13 +116,6 @@ export default function EvaluationsPage() {
     "full_time_offer" | "commendation" | "satisfactory" | "needs_improvement"
   >("full_time_offer");
   const [comments, setComments] = useState("");
-
-  const universityCohort = [
-    { studentId: "student-1", name: "Alice Wanjiku", regNo: "CS/2021/0042", company: "TechCorp" },
-    { studentId: "student-2", name: "Brian Mwangi", regNo: "CS/2021/0088", company: "Safaricom" },
-    { studentId: "student-3", name: "Carol Achieng", regNo: "CS/2021/0015", company: "KCB" },
-    { studentId: "student-4", name: "Kevin Kiprono", regNo: "CS/2021/0104", company: "TechCorp" },
-  ];
 
   const openEditEval = (ev: MockEvaluation) => {
     setEditingEvalId(ev.id);
@@ -101,7 +151,18 @@ export default function EvaluationsPage() {
     else if (score < 4.0) letter = "B (Credit)";
     else if (score < 4.5) letter = "B+ (Very Good)";
 
-    const targetStudent = universityCohort.find((s) => s.studentId === studentId);
+    const targetStudent = universityCohort.find((s: any) => String(s.studentId) === String(studentId));
+
+    const backendPayload = {
+      student_id: studentId,
+      period,
+      technical: t,
+      punctuality: p,
+      communication: c,
+      problem_solving: ps,
+      recommendation,
+      comments: comments || "Student demonstrated exemplary performance and commitment.",
+    };
 
     if (editingEvalId) {
       const updated = evalList.map((item) =>
@@ -120,6 +181,14 @@ export default function EvaluationsPage() {
       );
       setEvalList(updated);
       saveStoredEvaluations(updated);
+
+      if (!isNaN(Number(editingEvalId))) {
+        router.put(`/evaluations/${editingEvalId}`, backendPayload, {
+          preserveScroll: true,
+          onError: () => toast.error("Could not sync evaluation update to server"),
+        });
+      }
+
       setEditingEvalId(null);
       setConfirmSubmitOpen(false);
       setEvalOpen(false);
@@ -150,6 +219,12 @@ export default function EvaluationsPage() {
     const updated = [newEval, ...evalList];
     setEvalList(updated);
     saveStoredEvaluations(updated);
+
+    router.post("/evaluations", backendPayload, {
+      preserveScroll: true,
+      onError: () => toast.error("Could not sync evaluation to server"),
+    });
+
     setConfirmSubmitOpen(false);
     setEvalOpen(false);
     toast.success("Performance evaluation recorded!", {
@@ -357,6 +432,14 @@ export default function EvaluationsPage() {
             const updated = evalList.filter((e) => e.id !== deletingEval.id);
             setEvalList(updated);
             saveStoredEvaluations(updated);
+
+            if (!isNaN(Number(deletingEval.id))) {
+              router.delete(`/evaluations/${deletingEval.id}`, {
+                preserveScroll: true,
+                onError: () => toast.error("Could not delete evaluation from server"),
+              });
+            }
+
             setDeletingEval(null);
             toast.success("Evaluation deleted");
           }

@@ -18,6 +18,7 @@ class LogbookController extends Controller
             'challenges' => ['nullable', 'string'],
             'hours_worked' => ['nullable', 'numeric', 'min:0', 'max:24'],
             'status' => ['nullable', 'string', 'in:draft,submitted,approved,needs_correction'],
+            'supervisor_comments' => ['nullable', 'string'],
         ]);
 
         $placementId = $validated['placement_id'] ?? null;
@@ -35,6 +36,7 @@ class LogbookController extends Controller
             'challenges' => $validated['challenges'] ?? null,
             'hours_worked' => $validated['hours_worked'] ?? 8,
             'status' => $validated['status'] ?? 'draft',
+            'supervisor_comments' => $validated['supervisor_comments'] ?? null,
         ]);
 
         return $request->wantsJson()
@@ -53,7 +55,13 @@ class LogbookController extends Controller
             'challenges' => ['nullable', 'string'],
             'hours_worked' => ['nullable', 'numeric', 'min:0', 'max:24'],
             'status' => ['sometimes', 'string', 'in:draft,submitted,approved,needs_correction'],
+            'supervisor_comments' => ['nullable', 'string'],
         ]);
+
+        if (isset($validated['status']) && in_array($validated['status'], ['approved', 'needs_correction'])) {
+            $validated['reviewed_at'] = now();
+            $validated['reviewed_by'] = $request->user()?->id;
+        }
 
         $logbook->update($validated);
 

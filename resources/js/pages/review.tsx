@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, usePage } from "@inertiajs/react";
+import { Link, usePage, router } from "@inertiajs/react";
 import {
   AlertTriangle,
   Calendar,
@@ -62,7 +62,7 @@ function statusPillClass(status: MockActivity["status"]) {
 
 export default function ReviewPage() {
   const { userId, role, name } = useAppUser();
-  const { url } = usePage();
+  const { url, props } = usePage<{ logbooks?: any[]; students?: any[] }>();
   const initialStudent = useMemo(() => {
     const query = url.split("?")[1] ?? "";
     return new URLSearchParams(query).get("student") || "all";
@@ -71,7 +71,30 @@ export default function ReviewPage() {
   const [filter, setFilter] = useState<FilterType>("submitted");
   const [menteeFilter, setMenteeFilter] = useState<string>(initialStudent);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activitiesList, setActivitiesList] = useState<MockActivity[]>(getStoredActivities);
+  const [activitiesList, setActivitiesList] = useState<MockActivity[]>(() => {
+    if (props.logbooks && props.logbooks.length > 0) {
+      return props.logbooks.map((l: any) => ({
+        id: String(l.id),
+        student_id: String(l.student_id),
+        internship_id: String(l.placement_id ?? "intern-1"),
+        activity_date: l.activity_date || new Date().toISOString().slice(0, 10),
+        arrival_time: l.arrival_time || "08:30",
+        departure_time: l.departure_time || "17:00",
+        title: l.title || "Daily Log",
+        description: l.description || "",
+        tools_used: typeof l.tools_used === "string" ? l.tools_used.split(",").map((s: string) => s.trim()).filter(Boolean) : (l.tools_used || []),
+        skills_gained: typeof l.skills_gained === "string" ? l.skills_gained.split(",").map((s: string) => s.trim()).filter(Boolean) : (l.skills_gained || []),
+        challenges: l.challenges || null,
+        solutions: l.solutions || null,
+        status: l.status || "submitted",
+        submitted_at: l.submitted_at || new Date().toISOString(),
+        supervisor_feedback: l.supervisor_comments || null,
+        reviewed_by: null,
+        reviewed_at: null,
+      }));
+    }
+    return getStoredActivities();
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Record<string, string>>({});
   const [formWarning, setFormWarning] = useState<string | null>(null);
@@ -81,10 +104,39 @@ export default function ReviewPage() {
   } | null>(null);
 
   useEffect(() => {
-    const handler = () => setActivitiesList(getStoredActivities());
+    if (props.logbooks && props.logbooks.length > 0) {
+      const serverActivities: MockActivity[] = props.logbooks.map((l: any) => ({
+        id: String(l.id),
+        student_id: String(l.student_id),
+        internship_id: String(l.placement_id ?? "intern-1"),
+        activity_date: l.activity_date || new Date().toISOString().slice(0, 10),
+        arrival_time: l.arrival_time || "08:30",
+        departure_time: l.departure_time || "17:00",
+        title: l.title || "Daily Log",
+        description: l.description || "",
+        tools_used: typeof l.tools_used === "string" ? l.tools_used.split(",").map((s: string) => s.trim()).filter(Boolean) : (l.tools_used || []),
+        skills_gained: typeof l.skills_gained === "string" ? l.skills_gained.split(",").map((s: string) => s.trim()).filter(Boolean) : (l.skills_gained || []),
+        challenges: l.challenges || null,
+        solutions: l.solutions || null,
+        status: l.status || "submitted",
+        submitted_at: l.submitted_at || new Date().toISOString(),
+        supervisor_feedback: l.supervisor_comments || null,
+        reviewed_by: null,
+        reviewed_at: null,
+      }));
+      setActivitiesList(serverActivities);
+    }
+  }, [props.logbooks]);
+
+  useEffect(() => {
+    const handler = () => {
+      if (!props.logbooks || props.logbooks.length === 0) {
+        setActivitiesList(getStoredActivities());
+      }
+    };
     window.addEventListener("internflow-activities-change", handler);
     return () => window.removeEventListener("internflow-activities-change", handler);
-  }, []);
+  }, [props.logbooks]);
 
   const isSupervisor = role === "supervisor" || role === "org_admin";
   const supervisorsList = getStoredSupervisors();
@@ -130,8 +182,10 @@ export default function ReviewPage() {
 
   const profileOf = (id: string) => profiles.find((s) => s.id === id);
   const nameOf = (id: string) => {
+    const studentProp = (props.students ?? []).find((s: any) => String(s.studentId) === String(id));
+    if (studentProp?.name) return studentProp.name;
     const p = profileOf(id);
-    return p?.full_name || p?.email || "Intern";
+    return p?.full_name || p?.email || `Student ${id}`;
   };
 
   const rows = useMemo(() => {
@@ -181,7 +235,20 @@ export default function ReviewPage() {
     const comment = (feedback[act.id] ?? "").trim();
 
     approveOrCorrectActivity(act.id, status, userId, comment);
-    setActivitiesList(getStoredActivities());
+    setActivitiesList((prev) =>
+      prev.map((a) => (a.id === act.id ? { ...a, status, supervisor_feedback: comment } : a)),
+    );
+
+    // Synchronize to backend Laravel API endpoint
+    if (act.id && !isNaN(Number(act.id))) {
+      router.put(`/logbooks/${act.id}`, {
+        status,
+        supervisor_comments: comment,
+      }, {
+        preserveScroll: true,
+        onError: () => toast.error("Could not sync sign-off to server"),
+      });
+    }
 
     recordAuditEvent({
       actor: supervisorName,

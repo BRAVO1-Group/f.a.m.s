@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import {
   Building2,
   Copy,
@@ -53,7 +53,23 @@ import {
 } from "@/lib/mock-data";
 
 export default function SupervisorsPage() {
-  const [supervisorsList, setSupervisorsList] = useState<MockSupervisor[]>(getStoredSupervisors);
+  const { props } = usePage<{ supervisors?: any[]; organizations?: any[] }>();
+  const [supervisorsList, setSupervisorsList] = useState<MockSupervisor[]>(() => {
+    if (props.supervisors && props.supervisors.length > 0) {
+      return props.supervisors.map((s: any) => ({
+        id: String(s.id),
+        full_name: s.user?.name ?? "Supervisor",
+        email: s.user?.email ?? "",
+        phone: s.phone ?? "+256 700 000 000",
+        type: "organization",
+        title: s.job_title ?? "Workplace Field Mentor",
+        organization_name: s.organization?.name ?? "TechCorp Uganda Ltd",
+        faculty_department: s.department ?? "Operations",
+        assigned_student_ids: s.placements?.map((p: any) => String(p.student_id)) ?? [],
+      }));
+    }
+    return getStoredSupervisors();
+  });
   const [filter, setFilter] = useState<"all" | "organization" | "university">("all");
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -103,10 +119,31 @@ export default function SupervisorsPage() {
   };
 
   useEffect(() => {
-    const handler = () => setSupervisorsList(getStoredSupervisors());
+    if (props.supervisors && props.supervisors.length > 0) {
+      const serverSupervisors: MockSupervisor[] = props.supervisors.map((s: any) => ({
+        id: String(s.id),
+        full_name: s.user?.name ?? "Supervisor",
+        email: s.user?.email ?? "",
+        phone: s.phone ?? "+256 700 000 000",
+        type: "organization",
+        title: s.job_title ?? "Workplace Field Mentor",
+        organization_name: s.organization?.name ?? "TechCorp Uganda Ltd",
+        faculty_department: s.department ?? "Operations",
+        assigned_student_ids: s.placements?.map((p: any) => String(p.student_id)) ?? [],
+      }));
+      setSupervisorsList(serverSupervisors);
+    }
+  }, [props.supervisors]);
+
+  useEffect(() => {
+    const handler = () => {
+      if (!props.supervisors || props.supervisors.length === 0) {
+        setSupervisorsList(getStoredSupervisors());
+      }
+    };
     window.addEventListener("internflow-data-change", handler);
     return () => window.removeEventListener("internflow-data-change", handler);
-  }, []);
+  }, [props.supervisors]);
 
   const openEditSupervisor = (sup: MockSupervisor) => {
     setEditingSupervisorId(sup.id);
@@ -128,6 +165,15 @@ export default function SupervisorsPage() {
       return;
     }
 
+    const payload = {
+      name: fullName.trim(),
+      email: email.trim(),
+      phone: phone.trim() || "+256 700 000 000",
+      job_title: title.trim(),
+      organization_name: orgOrUni,
+      department: deptOrFaculty.trim() || "Engineering",
+    };
+
     if (editingSupervisorId) {
       updateSupervisor(editingSupervisorId, {
         full_name: fullName.trim(),
@@ -139,6 +185,14 @@ export default function SupervisorsPage() {
         faculty_department: deptOrFaculty.trim() || "Engineering",
       });
       setSupervisorsList(getStoredSupervisors());
+
+      if (!isNaN(Number(editingSupervisorId))) {
+        router.put(`/supervisors/${editingSupervisorId}`, payload, {
+          preserveScroll: true,
+          onError: () => toast.error("Could not sync supervisor update to server"),
+        });
+      }
+
       setCreateOpen(false);
       setEditingSupervisorId(null);
       toast.success("Field Mentor account updated");
@@ -155,6 +209,11 @@ export default function SupervisorsPage() {
 
       setSupervisorsList(getStoredSupervisors());
       setCreateOpen(false);
+
+      router.post("/supervisors", payload, {
+        preserveScroll: true,
+        onError: () => toast.error("Could not sync supervisor to server"),
+      });
 
       const boundStudent = STUDENT_PLACEMENT_ORGS[assignedStudentKey];
       toast.success("Field Mentor Account Created!", {
@@ -459,6 +518,14 @@ export default function SupervisorsPage() {
           if (deletingSupervisor) {
             deleteSupervisor(deletingSupervisor.id);
             setSupervisorsList(getStoredSupervisors());
+
+            if (!isNaN(Number(deletingSupervisor.id))) {
+              router.delete(`/supervisors/${deletingSupervisor.id}`, {
+                preserveScroll: true,
+                onError: () => toast.error("Could not delete supervisor from server"),
+              });
+            }
+
             toast.success(`Removed ${deletingSupervisor.full_name}`);
             setDeletingSupervisor(null);
           }

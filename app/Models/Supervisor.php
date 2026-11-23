@@ -26,8 +26,14 @@ class Supervisor extends Model
     {
         return $this->belongsTo(Organization::class);
     }
+
     public function placements(): HasMany
     {
-    return $this->hasMany(Placement::class);
+        return $this->hasMany(Placement::class);
+    }
+
+    public function evaluations(): HasMany
+    {
+        return $this->hasMany(Evaluation::class);
     }
 }

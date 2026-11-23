@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
 import { BookOpen, ChevronRight, Search, Users } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -18,6 +18,7 @@ import {
 
 export default function StudentsPage() {
   const { userId, role } = useAppUser();
+  const { props } = usePage<{ students?: any[] }>();
   const [supervisorsList, setSupervisorsList] = useState<MockSupervisor[]>(getStoredSupervisors);
   const [search, setSearch] = useState("");
 
@@ -29,7 +30,7 @@ export default function StudentsPage() {
     return () => window.removeEventListener("internflow-data-change", handler);
   }, []);
 
-  const universityCohort = [
+  const defaultCohort = [
     {
       studentId: "student-1",
       regNo: "CS/2021/0042",
@@ -79,6 +80,26 @@ export default function StudentsPage() {
       status: "In Progress",
     },
   ];
+
+  const universityCohort =
+    props.students && props.students.length > 0
+      ? props.students.map((s: any) => {
+          const activePlacement = s.placements?.[0];
+          const days = s.attendances?.length ?? (activePlacement?.logbooks?.length ?? 18);
+          return {
+            studentId: String(s.id),
+            regNo: s.student_number || `REG/${s.id}`,
+            name: s.user?.name ?? "Student",
+            role: s.program?.name ? `${s.program.name} Intern` : "Software Engineering Intern",
+            course: s.program?.name ?? "BSc. Computer Science",
+            company: activePlacement?.organization?.name ?? "TechCorp Uganda Ltd",
+            department: activePlacement?.organization?.industry ?? "Product Engineering",
+            daysLogged: days,
+            targetDays: 60,
+            status: days >= 60 ? "Clearance Granted" : s.status === "active" ? "On Track" : "In Progress",
+          };
+        })
+      : defaultCohort;
 
   const isSupervisor = role === "supervisor" || role === "org_admin";
   const currentSupervisor =

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { router, usePage } from "@inertiajs/react";
 import { CalendarCheck, LogIn, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -40,19 +41,50 @@ function hours(a: string | null, b: string | null) {
 
 export default function AttendancePage() {
   const { userId } = useAppUser();
-  const [attendanceList, setAttendanceList] = useState<MockAttendance[]>(getStoredAttendance);
+  const { props } = usePage<{ attendance?: any[]; activePlacement?: any }>();
+  const [attendanceList, setAttendanceList] = useState<MockAttendance[]>(() => {
+    if (props.attendance && props.attendance.length > 0) {
+      return props.attendance.map((a: any) => ({
+        id: String(a.id),
+        student_id: userId,
+        internship_id: String(a.placement_id ?? "intern-1"),
+        attendance_date: a.attendance_date ? String(a.attendance_date).slice(0, 10) : todayStr(),
+        check_in: a.check_in || null,
+        check_out: a.check_out || null,
+      }));
+    }
+    return getStoredAttendance();
+  });
   const [confirmClockIn, setConfirmClockIn] = useState(false);
   const [confirmClockOutId, setConfirmClockOutId] = useState<string | null>(null);
 
   useEffect(() => {
-    const handler = () => setAttendanceList(getStoredAttendance());
+    if (props.attendance && props.attendance.length > 0) {
+      const serverAttendance: MockAttendance[] = props.attendance.map((a: any) => ({
+        id: String(a.id),
+        student_id: userId,
+        internship_id: String(a.placement_id ?? "intern-1"),
+        attendance_date: a.attendance_date ? String(a.attendance_date).slice(0, 10) : todayStr(),
+        check_in: a.check_in || null,
+        check_out: a.check_out || null,
+      }));
+      setAttendanceList(serverAttendance);
+    }
+  }, [props.attendance, userId]);
+
+  useEffect(() => {
+    const handler = () => {
+      if (!props.attendance || props.attendance.length === 0) {
+        setAttendanceList(getStoredAttendance());
+      }
+    };
     window.addEventListener("internflow-attendance-change", handler);
     return () => window.removeEventListener("internflow-attendance-change", handler);
-  }, []);
+  }, [props.attendance]);
 
   const myInternship = internships.find((i) => i.student_id === userId);
   const rows = attendanceList
-    .filter((a) => a.student_id === userId)
+    .filter((a) => a.student_id === userId || !isNaN(Number(a.id)))
     .sort((a, b) => (a.attendance_date < b.attendance_date ? 1 : -1));
 
   const todayRow = rows.find((r) => r.attendance_date === todayStr());
@@ -74,6 +106,13 @@ export default function AttendancePage() {
     const updated = [newEntry, ...current];
     saveStoredAttendance(updated);
     setAttendanceList(updated);
+
+    // Call backend API endpoint
+    router.post("/attendance/check-in", {}, {
+      preserveScroll: true,
+      onError: () => toast.error("Could not sync check-in to server"),
+    });
+
     toast.success("Checked in");
   }
 
@@ -93,6 +132,13 @@ export default function AttendancePage() {
       if (isAppOffline()) {
         enqueueOfflineAction("attendance_checkout", `Clocked out for ${todayStr()}`);
       }
+
+      // Call backend API endpoint
+      router.post("/attendance/check-out", {}, {
+        preserveScroll: true,
+        onError: () => toast.error("Could not sync check-out to server"),
+      });
+
       toast.success("Checked out and shift recorded");
     }
   }

@@ -106,4 +106,27 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/logbooks/{id}', [LogbookController::class, 'destroy'])
         ->name('logbooks.destroy');
 
+    // Attendance operations
+    Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn'])
+        ->name('attendance.check-in');
+
+    Route::post('/attendance/check-out', [AttendanceController::class, 'checkOut'])
+        ->name('attendance.check-out');
+
+    Route::post('/attendances', [AttendanceController::class, 'store'])
+        ->name('attendances.store');
+
+    Route::put('/attendances/{id}', [AttendanceController::class, 'update'])
+        ->name('attendances.update');
+
+    // Evaluation operations
+    Route::post('/evaluations', [EvaluationController::class, 'store'])
+        ->name('evaluations.store');
+
+    Route::put('/evaluations/{id}', [EvaluationController::class, 'update'])
+        ->name('evaluations.update');
+
+    Route::delete('/evaluations/{id}', [EvaluationController::class, 'destroy'])
+        ->name('evaluations.destroy');
+
 });
