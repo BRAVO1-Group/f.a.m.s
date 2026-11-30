@@ -309,48 +309,33 @@ ${items || "<p>No activities recorded.</p>"}
 
   return (
     <div className="dashboard-page space-y-6 antialiased">
-      {/* ── Top Banner Card ── */}
-      <Card className="rounded-xl border border-border/60 bg-card">
-        <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary" className="text-xs font-semibold">
-                {isMentorOrAdmin ? "Field Mentor Supervision Report & Stats" : "Student Dossier"}
-              </Badge>
-              <span className="text-xs text-muted-foreground">
-                {organizations[0]?.name ?? "TechCorp Solutions"} · Verified Analytics &amp; Export
-              </span>
-            </div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              {isMentorOrAdmin
-                ? "Field Mentor Supervision Reports & Stats"
-                : "Reports & Analytics Dossier"}
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
-              {isMentorOrAdmin
-                ? "Track your logbook sign-off rate, supervised workplace hours, student attendance pace, and export official Field Mentor supervision reports."
-                : "Analyze logged hours, approval metrics, and skill growth, and export accredited reports."}
-            </p>
-          </div>
+      <div className="flex flex-col gap-4 border-b border-border/50 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            {organizations[0]?.name ?? "TechCorp Solutions"}
+          </p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+            {isMentorOrAdmin ? "Supervision Reports" : "Reports"}
+          </h1>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <Button onClick={generateSummary} disabled={aiLoading} size="sm" className="h-9 gap-1.5 text-xs font-semibold">
-              {aiLoading ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <FileOutput className="size-3.5" />
-              )}
-              Generate Summary
-            </Button>
-            <Button variant="outline" size="sm" onClick={printPdf} className="h-9 gap-1.5 text-xs font-medium">
-              <Printer className="size-3.5" /> Export PDF
-            </Button>
-            <Button variant="outline" size="sm" onClick={downloadWord} className="h-9 gap-1.5 text-xs font-medium">
-              <Download className="size-3.5" /> Download Word
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button onClick={generateSummary} disabled={aiLoading} size="sm" className="h-9 gap-1.5 text-xs font-medium">
+            {aiLoading ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <FileOutput className="size-3.5" />
+            )}
+            Generate Summary
+          </Button>
+          <Button variant="outline" size="sm" onClick={printPdf} className="h-9 gap-1.5 text-xs font-medium">
+            <Printer className="size-3.5" /> Export PDF
+          </Button>
+          <Button variant="outline" size="sm" onClick={downloadWord} className="h-9 gap-1.5 text-xs font-medium">
+            <Download className="size-3.5" /> Download Word
+          </Button>
+        </div>
+      </div>
 
       {/* ── Filter Bar: Reporting Period + Student Scope ── */}
       <Card className="rounded-xl border border-border/60 bg-card">
@@ -393,48 +378,37 @@ ${items || "<p>No activities recorded.</p>"}
       </Card>
 
       {/* ── 4 Key Field Mentor / Student Stats KPI Cards ── */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           label={isMentorOrAdmin ? "Supervised Submissions" : "Logged Activities"}
           value={rows.length}
           unit="logbooks"
-          meta={`Period: ${PERIOD_LABEL[period]}`}
         />
         <KpiCard
-          label={isMentorOrAdmin ? "Mentor Sign-Off Rate" : "Approved Entries"}
+          label={isMentorOrAdmin ? "Sign-Off Rate" : "Approved Entries"}
           value={`${signOffRate}%`}
-          unit={`(${approved} of ${rows.length})`}
-          meta={`${pending} submitted · ${needsCorrection} revisions`}
+          unit={`${approved} of ${rows.length}`}
         />
         <KpiCard
-          label={isMentorOrAdmin ? "Supervised Workplace Hours" : "Total Hours Logged"}
+          label={isMentorOrAdmin ? "Workplace Hours" : "Total Hours"}
           value={totalHours.toFixed(1)}
           unit="hrs"
-          meta="Verified from daily shift logs"
         />
         <KpiCard
-          label={isMentorOrAdmin ? "Evaluations & Grades" : "Skills & Tools Applied"}
+          label={isMentorOrAdmin ? "Evaluations" : "Competencies"}
           value={isMentorOrAdmin ? evalsList.length : skills.length + tools.length}
-          unit={isMentorOrAdmin ? "signed forms" : "competencies"}
-          meta={
-            isMentorOrAdmin
-              ? `${skills.length} skills & ${tools.length} tools verified`
-              : `${skills.length} skills · ${tools.length} tools`
-          }
+          unit={isMentorOrAdmin ? "forms" : "items"}
         />
       </div>
 
       {/* ── Field Mentor Per-Intern Supervision Breakdown Table/Cards ── */}
       {isMentorOrAdmin && (
-        <Card className="rounded-xl border border-border/60 bg-card">
-          <CardHeader className="p-6 pb-3">
-            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+        <Card className="rounded-xl border border-border/60 bg-card shadow-none">
+          <CardHeader className="p-5 pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold">
               <FileBarChart className="size-4 text-muted-foreground" />
-              Assigned Interns Supervision Statistics
+              Assigned Interns
             </CardTitle>
-            <CardDescription>
-              Per-student breakdown of attendance days, approved logbooks, pending submissions, and grading status
-            </CardDescription>
           </CardHeader>
           <CardContent className="p-6 pt-2">
             <div className="grid gap-4 md:grid-cols-2">

@@ -1,14 +1,17 @@
 import { useMemo } from "react";
 import { Link } from "@inertiajs/react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BarChart3, BookOpen } from "lucide-react";
 
 import { KpiCard } from "@/components/dashboard/kpi-card";
-import { Badge } from "@/components/ui/badge";
+import {
+  DashboardHeader,
+  SectionCard,
+  StatStrip,
+  StatusPill,
+} from "@/components/dashboard/minimal-ui";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { BarChart3, BookOpen } from "lucide-react";
 import { getGreeting } from "./get-greeting";
 import { StudentPlacementJourney } from "./student-placement-journey";
 import { AuditTrailPanel } from "./audit-trail-panel";
@@ -84,25 +87,12 @@ type StudentDashboardProps = {
 export function StudentDashboard({ name, dashboardData }: StudentDashboardProps) {
   const greeting = getGreeting();
 
-  // --------------------------------------------------
-  // PLACEMENT INFORMATION
-  // --------------------------------------------------
-
   const activePlacement = dashboardData.activePlacement;
-
   const organizationName = activePlacement?.organization?.name ?? "No active placement";
-
   const supervisor = activePlacement?.supervisor;
-
   const supervisorName = supervisor?.user?.name ?? "No supervisor assigned";
-
   const supervisorEmail = supervisor?.user?.email ?? "No supervisor email";
-
   const supervisorPosition = supervisor?.job_title ?? "Workplace Supervisor";
-
-  // --------------------------------------------------
-  // LOGBOOK INFORMATION
-  // --------------------------------------------------
 
   const allLogbooks = useMemo(
     () => dashboardData.placements.flatMap((placement) => placement.logbooks ?? []),
@@ -122,10 +112,6 @@ export function StudentDashboard({ name, dashboardData }: StudentDashboardProps)
       ),
     [allLogbooks],
   );
-
-  // --------------------------------------------------
-  // ACTIVITY CHART DATA
-  // --------------------------------------------------
 
   const activityChartData = useMemo(() => {
     const grouped = new Map<string, { day: string; entries: number; hours: number }>();
@@ -153,10 +139,6 @@ export function StudentDashboard({ name, dashboardData }: StudentDashboardProps)
     return Array.from(grouped.values()).slice(-10);
   }, [allLogbooks]);
 
-  // --------------------------------------------------
-  // NUMBER FORMATTING
-  // --------------------------------------------------
-
   const totalHours = Number(dashboardData.statistics.totalHours);
 
   const formatDate = (date: string) =>
@@ -168,295 +150,193 @@ export function StudentDashboard({ name, dashboardData }: StudentDashboardProps)
 
   const firstName = name.split(" ")[0];
 
-  // --------------------------------------------------
-  // RENDER
-  // --------------------------------------------------
-
   return (
     <div className="dashboard-page space-y-6 antialiased">
-      {/* HEADER */}
+      <DashboardHeader
+        eyebrow="Student Attachment"
+        title={`${greeting}, ${firstName}`}
+        subtitle={
+          activePlacement
+            ? `${organizationName} · Active placement`
+            : "You currently have no active placement"
+        }
+        actions={
+          <>
+            <Button asChild size="sm" className="h-9 rounded-lg text-xs font-medium">
+              <Link href="/logbook">Add Logbook Entry</Link>
+            </Button>
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="h-9 rounded-lg text-xs font-medium"
+            >
+              <Link href="/logbook">View Logbook</Link>
+            </Button>
+          </>
+        }
+      />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {greeting}, {firstName}
-          </h1>
-
-          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-            {activePlacement
-              ? `${organizationName} · Student Attachment`
-              : "You currently have no active placement"}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild size="sm" className="rounded-xl text-xs font-semibold h-9">
-            <Link href="/logbook">Add Logbook Entry</Link>
-          </Button>
-
-          <Button
-            asChild
-            size="sm"
-            variant="outline"
-            className="rounded-xl text-xs font-semibold h-9"
-          >
-            <Link href="/logbook">View Logbook</Link>
-          </Button>
-        </div>
-      </div>
-
-      {/* 4-STAGE PLACEMENT APPLICATION, TESTIMONIAL, ACCEPTANCE LETTER & MENTOR OTP JOURNEY */}
       <StudentPlacementJourney studentName={name} />
 
       {/* PLACEMENT AND SUPERVISOR */}
-
       <div className="grid gap-4 sm:grid-cols-2">
-        <Card className="border-border/60 shadow-none">
-          <CardContent className="p-5 space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">Current Host Organization</p>
+        <div className="rounded-xl border border-border/60 bg-card p-5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-muted-foreground">Host Organization</p>
+            {activePlacement && <StatusPill status={activePlacement.status} />}
+          </div>
+          <p className="text-base font-semibold text-foreground">{organizationName}</p>
+          {activePlacement && (
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {formatDate(activePlacement.start_date)} – {formatDate(activePlacement.end_date)}
+            </p>
+          )}
+        </div>
 
-            <p className="font-semibold text-base text-foreground">{organizationName}</p>
-
-            {activePlacement && (
-              <>
-                <p className="text-xs text-muted-foreground">
-                  {formatDate(activePlacement.start_date)} – {formatDate(activePlacement.end_date)}
-                </p>
-
-                <Badge variant="outline" className="capitalize">
-                  {activePlacement.status}
-                </Badge>
-              </>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/60 shadow-none">
-          <CardContent className="p-5 space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">Workplace Supervisor</p>
-
-            <p className="font-semibold text-base text-foreground">{supervisorName}</p>
-
-            <p className="text-xs text-muted-foreground">{supervisorPosition}</p>
-
-            <p className="text-xs text-muted-foreground break-all">{supervisorEmail}</p>
-          </CardContent>
-        </Card>
+        <div className="rounded-xl border border-border/60 bg-card p-5 space-y-1.5">
+          <p className="text-xs font-medium text-muted-foreground">Workplace Supervisor</p>
+          <p className="text-base font-semibold text-foreground">{supervisorName}</p>
+          <p className="text-xs text-muted-foreground">{supervisorPosition}</p>
+          <p className="text-xs text-muted-foreground break-all">{supervisorEmail}</p>
+        </div>
       </div>
 
-      {/* DASHBOARD STATISTICS */}
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {/* PRIMARY KPIS */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Logged Days"
           value={dashboardData.statistics.loggedDays}
           unit="days"
-          meta="Days with logbook entries"
         />
-
         <KpiCard
           label="Logged Hours"
           value={totalHours.toFixed(1)}
-          unit="hours"
-          meta="Total recorded working hours"
+          unit="hrs"
         />
-
         <KpiCard
-          label="Approved Activities"
+          label="Approved Entries"
           value={dashboardData.statistics.approvedLogbooks}
           unit={`of ${dashboardData.statistics.totalLogbooks}`}
-          meta={`${dashboardData.statistics.submittedLogbooks} awaiting review`}
         />
-
         <KpiCard
-          label="Skills Recorded"
-          value={uniqueSkills.length}
-          unit="skills"
-          meta="Skills documented in logbooks"
-        />
-
-        <KpiCard
-          label="Attendance Shifts"
-          value={dashboardData.statistics.attendanceShifts}
-          meta="Recorded check-in shifts"
-        />
-
-        <KpiCard
-          label="Milestones Completed"
+          label="Milestones"
           value={dashboardData.statistics.completedMilestones}
           unit={`of ${dashboardData.statistics.totalMilestones}`}
-          meta="Assigned roadmap progress"
         />
       </div>
 
-      {/* PLACEMENT SUMMARY */}
-
-      <Card className="shadow-card border-border/80">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold">Placement Summary</CardTitle>
-
-          <CardDescription>Overview of your attachment placement records</CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <p className="text-xs text-muted-foreground">Total Placements</p>
-
-              <p className="text-2xl font-bold">{dashboardData.statistics.totalPlacements}</p>
-            </div>
-
-            <div>
-              <p className="text-xs text-muted-foreground">Active Placements</p>
-
-              <p className="text-2xl font-bold">{dashboardData.statistics.activePlacements}</p>
-            </div>
-
-            <div>
-              <p className="text-xs text-muted-foreground">Total Logbook Entries</p>
-
-              <p className="text-2xl font-bold">{dashboardData.statistics.totalLogbooks}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <StatStrip
+        items={[
+          { label: "Skills Recorded", value: uniqueSkills.length },
+          { label: "Attendance Shifts", value: dashboardData.statistics.attendanceShifts },
+          { label: "Total Placements", value: dashboardData.statistics.totalPlacements },
+          { label: "Active Placements", value: dashboardData.statistics.activePlacements },
+        ]}
+      />
 
       {/* ACTIVITY CHART */}
-
-      <Card className="shadow-card border-border/80">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold">Activity and Working Hours</CardTitle>
-
-          <CardDescription>Your recorded daily logbook entries and working hours</CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          {activityChartData.length > 0 ? (
-            <div className="h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={activityChartData}
-                  margin={{
-                    top: 10,
-                    right: 10,
-                    left: -20,
-                    bottom: 0,
+      <SectionCard
+        title="Working Hours"
+        description="Daily hours recorded in your logbook"
+      >
+        {activityChartData.length > 0 ? (
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={activityChartData}
+                margin={{ top: 8, right: 8, left: -24, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.15} />
+                <XAxis dataKey="day" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis fontSize={11} tickLine={false} axisLine={false} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "var(--card)",
+                    borderColor: "var(--border)",
+                    borderRadius: "0.5rem",
+                    fontSize: "12px",
                   }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
-
-                  <XAxis dataKey="day" fontSize={11} tickLine={false} axisLine={false} />
-
-                  <YAxis fontSize={11} tickLine={false} axisLine={false} />
-
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "var(--card)",
-                      borderColor: "var(--border)",
-                      borderRadius: "0.75rem",
-                      fontSize: "12px",
-                    }}
-                  />
-
-                  <Bar
-                    dataKey="hours"
-                    name="Hours Worked"
-                    fill="var(--primary)"
-                    radius={[5, 5, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <EmptyState
-              icon={BarChart3}
-              title="No Working Hours Chart Data Yet"
-              description="Once you record your daily logbook activities and hours worked, your time-series activity chart will appear here."
-              secondaryAction={
-                <Button asChild size="sm" className="h-8 text-xs font-semibold">
-                  <Link href="/logbook">Record First Logbook Entry</Link>
-                </Button>
-              }
-            />
-          )}
-        </CardContent>
-      </Card>
+                />
+                <Bar
+                  dataKey="hours"
+                  name="Hours Worked"
+                  fill="var(--primary)"
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <EmptyState
+            icon={BarChart3}
+            title="No Working Hours Data Yet"
+            description="Record daily logbook activities and hours worked to see your chart here."
+            secondaryAction={
+              <Button asChild size="sm" variant="outline" className="h-8 text-xs font-medium">
+                <Link href="/logbook">Record First Entry</Link>
+              </Button>
+            }
+          />
+        )}
+      </SectionCard>
 
       {/* RECENT LOGBOOK ENTRIES */}
-
-      <Card className="shadow-card border-border/80">
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <CardTitle className="text-base font-semibold">Recent Logbook Entries</CardTitle>
-
-            <CardDescription>Your latest recorded attachment activities</CardDescription>
-          </div>
-
-          <Button asChild size="sm" variant="outline" className="text-xs font-semibold">
-            <Link href="/logbook">View Full Logbook</Link>
+      <SectionCard
+        title="Recent Logbook Entries"
+        description="Latest recorded attachment activities"
+        action={
+          <Button asChild size="sm" variant="ghost" className="h-8 text-xs font-medium">
+            <Link href="/logbook">View all</Link>
           </Button>
-        </CardHeader>
-
-        <CardContent className="space-y-3">
-          {recentLogbooks.length > 0 ? (
-            recentLogbooks.map((log) => (
-              <div key={log.id} className="rounded-xl border border-border bg-card p-4 space-y-2.5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <h4 className="font-semibold text-sm text-foreground">{log.activities}</h4>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-muted-foreground">
+        }
+        contentClassName="p-0"
+      >
+        {recentLogbooks.length > 0 ? (
+          <div className="divide-y divide-border/50">
+            {recentLogbooks.map((log) => (
+              <div key={log.id} className="flex flex-col gap-1.5 px-5 py-4">
+                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                  <p className="text-sm font-medium text-foreground">{log.activities}</p>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {Number(log.hours_worked).toFixed(1)} hrs
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       {formatDate(log.log_date)}
                     </span>
-
-                    <Badge
-                      variant={log.status === "approved" ? "default" : "secondary"}
-                      className={`text-xs capitalize ${
-                        log.status === "approved" ? "bg-success text-success-foreground" : ""
-                      }`}
-                    >
-                      {log.status === "submitted" ? "Pending Review" : log.status}
-                    </Badge>
+                    <StatusPill status={log.status} />
                   </div>
                 </div>
-
                 {log.skills_learned && (
                   <p className="text-xs text-muted-foreground">
-                    <span className="font-semibold">Skills learned:</span> {log.skills_learned}
+                    Skills: {log.skills_learned}
                   </p>
                 )}
-
                 {log.challenges && (
                   <p className="text-xs text-muted-foreground">
-                    <span className="font-semibold">Challenges:</span> {log.challenges}
+                    Challenges: {log.challenges}
                   </p>
                 )}
-
-                <div className="flex items-center justify-between border-t border-border/50 pt-2">
-                  <span className="text-xs text-muted-foreground">Hours worked</span>
-
-                  <span className="text-xs font-semibold">
-                    {Number(log.hours_worked).toFixed(2)} hrs
-                  </span>
-                </div>
               </div>
-            ))
-          ) : (
+            ))}
+          </div>
+        ) : (
+          <div className="p-5">
             <EmptyState
               icon={BookOpen}
-              title="No Logbook Entries Recorded Yet"
-              description="Start documenting your daily internship tasks, tools utilized, and skills learned so your Field Mentor can comment and sign off."
+              title="No Logbook Entries Yet"
+              description="Start documenting your daily tasks and skills so your mentor can review and sign off."
               secondaryAction={
-                <Button asChild size="sm" className="h-8 text-xs font-semibold">
-                  <Link href="/logbook">Add First Logbook Entry</Link>
+                <Button asChild size="sm" variant="outline" className="h-8 text-xs font-medium">
+                  <Link href="/logbook">Add First Entry</Link>
                 </Button>
               }
             />
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </SectionCard>
 
-      {/* ACTIVITY & COMPLIANCE AUDIT TRAIL */}
       <AuditTrailPanel role="student" />
     </div>
   );
@@ -533,11 +413,8 @@ type SupervisorDashboardProps = {
 
 export function SupervisorDashboard({ name, dashboardData }: SupervisorDashboardProps) {
   const greeting = getGreeting();
-
   const { statistics, placements, students, recentLogbooks } = dashboardData;
-
   const firstName = name.split(" ")[0];
-
   const totalHours = Number(statistics.totalHours);
 
   const formatDate = (date: string) =>
@@ -549,14 +426,8 @@ export function SupervisorDashboard({ name, dashboardData }: SupervisorDashboard
 
   const placementChartData = useMemo(() => {
     return [
-      {
-        status: "Active",
-        placements: statistics.activePlacements,
-      },
-      {
-        status: "Pending",
-        placements: statistics.pendingPlacements,
-      },
+      { status: "Active", placements: statistics.activePlacements },
+      { status: "Pending", placements: statistics.pendingPlacements },
       {
         status: "Other",
         placements:
@@ -567,297 +438,208 @@ export function SupervisorDashboard({ name, dashboardData }: SupervisorDashboard
 
   return (
     <div className="dashboard-page space-y-6 antialiased">
-      {/* HEADER */}
+      <DashboardHeader
+        eyebrow={dashboardData.supervisor?.organization?.name ?? "Field Supervision"}
+        title={`${greeting}, ${firstName}`}
+        actions={
+          <Button asChild size="sm" variant="outline" className="h-9 rounded-lg text-xs font-medium">
+            <Link href="/placements">View Placements</Link>
+          </Button>
+        }
+      />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {greeting}, {firstName}
-          </h1>
-
-          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-            Overview of your supervised students and attachment placements.
-          </p>
-
-          <p className="mt-1 text-xs text-muted-foreground">
-            {dashboardData.supervisor?.organization?.name ?? "No organization assigned"}
-          </p>
-        </div>
-
-        <Button asChild size="sm" className="rounded-xl text-xs font-semibold h-9">
-          <Link href="/placements">View Placements</Link>
-        </Button>
-      </div>
-
-      {/* KPI STATISTICS */}
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <KpiCard
-          label="My Students"
-          value={statistics.totalStudents}
-          unit="students"
-          meta="Students under your supervision"
-        />
-
+      {/* PRIMARY KPIS */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard label="My Students" value={statistics.totalStudents} />
         <KpiCard
           label="Active Placements"
           value={statistics.activePlacements}
-          unit="placements"
-          meta="Currently active attachments"
+          unit={`of ${statistics.totalPlacements}`}
         />
-
-        <KpiCard
-          label="Pending Logbooks"
-          value={statistics.pendingLogbooks}
-          unit="entries"
-          meta="Submitted entries awaiting review"
-        />
-
+        <KpiCard label="Pending Logbooks" value={statistics.pendingLogbooks} />
         <KpiCard
           label="Recorded Hours"
           value={totalHours.toFixed(1)}
-          unit="hours"
-          meta="Hours recorded by your students"
-        />
-
-        <KpiCard
-          label="Attendance Shifts"
-          value={statistics.attendanceShifts}
-          meta="Student check-ins recorded"
-        />
-
-        <KpiCard
-          label="Milestones Completed"
-          value={statistics.completedMilestones}
-          unit={`of ${statistics.totalMilestones}`}
-          meta="Assigned roadmap progress"
+          unit="hrs"
         />
       </div>
 
-      {/* PLACEMENT SUMMARY */}
-
-      <Card className="shadow-card border-border/80">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold">Placement Summary</CardTitle>
-
-          <CardDescription>Overview of placements assigned to your supervision.</CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <p className="text-xs text-muted-foreground">Total Placements</p>
-              <p className="text-2xl font-bold">{statistics.totalPlacements}</p>
-            </div>
-
-            <div>
-              <p className="text-xs text-muted-foreground">Pending Placements</p>
-              <p className="text-2xl font-bold">{statistics.pendingPlacements}</p>
-            </div>
-
-            <div>
-              <p className="text-xs text-muted-foreground">Approved Logbooks</p>
-              <p className="text-2xl font-bold">{statistics.approvedLogbooks}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <StatStrip
+        items={[
+          { label: "Attendance Shifts", value: statistics.attendanceShifts },
+          {
+            label: "Milestones Completed",
+            value: `${statistics.completedMilestones} / ${statistics.totalMilestones}`,
+          },
+          { label: "Total Logbooks", value: statistics.totalLogbooks },
+          { label: "Approved Logbooks", value: statistics.approvedLogbooks },
+        ]}
+      />
 
       {/* PLACEMENT CHART */}
-
-      <Card className="shadow-card border-border/80">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold">Placement Overview</CardTitle>
-
-          <CardDescription>Distribution of your supervised placements by status.</CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          {statistics.totalPlacements > 0 ? (
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={placementChartData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
-
-                  <XAxis dataKey="status" fontSize={11} tickLine={false} axisLine={false} />
-
-                  <YAxis allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} />
-
-                  <Tooltip />
-
-                  <Bar
-                    dataKey="placements"
-                    name="Placements"
-                    fill="var(--primary)"
-                    radius={[5, 5, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <p className="py-12 text-center text-sm text-muted-foreground">
-              No placement records are available yet.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      <SectionCard
+        title="Placement Distribution"
+        description="Supervised placements grouped by status"
+      >
+        {statistics.totalPlacements > 0 ? (
+          <div className="h-56 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={placementChartData} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.15} />
+                <XAxis dataKey="status" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "var(--card)",
+                    borderColor: "var(--border)",
+                    borderRadius: "0.5rem",
+                    fontSize: "12px",
+                  }}
+                />
+                <Bar
+                  dataKey="placements"
+                  name="Placements"
+                  fill="var(--primary)"
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            No placement records available yet.
+          </p>
+        )}
+      </SectionCard>
 
       {/* SUPERVISED STUDENTS */}
-
-      <Card className="shadow-card border-border/80">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold">My Supervised Students</CardTitle>
-
-          <CardDescription>
-            Students assigned to you through their attachment placements.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          {students.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left">
-                    <th className="p-3">Student Name</th>
-                    <th className="p-3">Student Number</th>
-                    <th className="p-3">Program</th>
-                    <th className="p-3">Department</th>
+      <SectionCard
+        title="Supervised Students"
+        description="Students assigned through attachment placements"
+        contentClassName="p-0"
+      >
+        {students.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border/50 text-left text-xs font-medium text-muted-foreground">
+                  <th className="px-5 py-3">Student</th>
+                  <th className="px-5 py-3">Student No.</th>
+                  <th className="px-5 py-3">Program</th>
+                  <th className="px-5 py-3">Department</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {students.map((student) => (
+                  <tr key={student.id}>
+                    <td className="px-5 py-3 font-medium text-foreground">
+                      {student.user?.name ?? "Unknown"}
+                    </td>
+                    <td className="px-5 py-3 font-mono text-xs text-muted-foreground">
+                      {student.student_number}
+                    </td>
+                    <td className="px-5 py-3 text-muted-foreground">
+                      {student.program?.name ?? "—"}
+                    </td>
+                    <td className="px-5 py-3 text-muted-foreground">
+                      {student.program?.department?.name ?? "—"}
+                    </td>
                   </tr>
-                </thead>
-
-                <tbody>
-                  {students.map((student) => (
-                    <tr key={student.id} className="border-b">
-                      <td className="p-3 font-medium">{student.user?.name ?? "Unknown"}</td>
-
-                      <td className="p-3">{student.student_number}</td>
-
-                      <td className="p-3">{student.program?.name ?? "—"}</td>
-
-                      <td className="p-3">{student.program?.department?.name ?? "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              No students have been assigned to you yet.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            No students assigned yet.
+          </p>
+        )}
+      </SectionCard>
 
       {/* SUPERVISED PLACEMENTS */}
-
-      <Card className="shadow-card border-border/80">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold">Supervised Placements</CardTitle>
-
-          <CardDescription>Placement details for your assigned students.</CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          {placements.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left">
-                    <th className="p-3">Student</th>
-                    <th className="p-3">Organization</th>
-                    <th className="p-3">Start Date</th>
-                    <th className="p-3">End Date</th>
-                    <th className="p-3">Status</th>
+      <SectionCard
+        title="Supervised Placements"
+        description="Placement schedules and current status"
+        contentClassName="p-0"
+      >
+        {placements.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border/50 text-left text-xs font-medium text-muted-foreground">
+                  <th className="px-5 py-3">Student</th>
+                  <th className="px-5 py-3">Organization</th>
+                  <th className="px-5 py-3">Start</th>
+                  <th className="px-5 py-3">End</th>
+                  <th className="px-5 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {placements.map((placement) => (
+                  <tr key={placement.id}>
+                    <td className="px-5 py-3 font-medium text-foreground">
+                      {placement.student?.user?.name ?? "Unknown"}
+                    </td>
+                    <td className="px-5 py-3 text-muted-foreground">
+                      {placement.organization?.name ?? "—"}
+                    </td>
+                    <td className="px-5 py-3 text-muted-foreground tabular-nums whitespace-nowrap">
+                      {formatDate(placement.start_date)}
+                    </td>
+                    <td className="px-5 py-3 text-muted-foreground tabular-nums whitespace-nowrap">
+                      {formatDate(placement.end_date)}
+                    </td>
+                    <td className="px-5 py-3">
+                      <StatusPill status={placement.status} />
+                    </td>
                   </tr>
-                </thead>
-
-                <tbody>
-                  {placements.map((placement) => (
-                    <tr key={placement.id} className="border-b">
-                      <td className="p-3 font-medium">
-                        {placement.student?.user?.name ?? "Unknown"}
-                      </td>
-
-                      <td className="p-3">{placement.organization?.name ?? "—"}</td>
-
-                      <td className="p-3">{formatDate(placement.start_date)}</td>
-
-                      <td className="p-3">{formatDate(placement.end_date)}</td>
-
-                      <td className="p-3">
-                        <Badge
-                          variant={placement.status === "active" ? "default" : "secondary"}
-                          className="capitalize"
-                        >
-                          {placement.status}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              No placements have been assigned to you yet.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            No placements assigned yet.
+          </p>
+        )}
+      </SectionCard>
 
       {/* RECENT LOGBOOK SUBMISSIONS */}
-
-      <Card className="shadow-card border-border/80">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold">Recent Logbook Submissions</CardTitle>
-
-          <CardDescription>Latest logbook entries from your supervised placements.</CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-3">
-          {recentLogbooks.length > 0 ? (
-            recentLogbooks.map((log) => (
-              <div key={log.id} className="rounded-xl border border-border bg-card p-4 space-y-2">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <p className="font-semibold text-sm">{log.activities}</p>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">
+      <SectionCard
+        title="Recent Logbook Submissions"
+        description="Latest entries from supervised placements"
+        contentClassName="p-0"
+      >
+        {recentLogbooks.length > 0 ? (
+          <div className="divide-y divide-border/50">
+            {recentLogbooks.map((log) => (
+              <div key={log.id} className="flex flex-col gap-1.5 px-5 py-4">
+                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                  <p className="text-sm font-medium text-foreground">{log.activities}</p>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {Number(log.hours_worked).toFixed(1)} hrs
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       {formatDate(log.log_date)}
                     </span>
-
-                    <Badge
-                      variant={log.status === "approved" ? "default" : "secondary"}
-                      className="capitalize"
-                    >
-                      {log.status === "submitted" ? "Pending Review" : log.status}
-                    </Badge>
+                    <StatusPill status={log.status} />
                   </div>
                 </div>
-
                 {log.skills_learned && (
                   <p className="text-xs text-muted-foreground">
-                    <span className="font-semibold">Skills learned:</span> {log.skills_learned}
+                    Skills: {log.skills_learned}
                   </p>
                 )}
-
-                <div className="flex justify-between border-t border-border/50 pt-2">
-                  <span className="text-xs text-muted-foreground">Hours worked</span>
-
-                  <span className="text-xs font-semibold">
-                    {Number(log.hours_worked).toFixed(2)} hrs
-                  </span>
-                </div>
               </div>
-            ))
-          ) : (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              No logbook submissions are available yet.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+            ))}
+          </div>
+        ) : (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            No logbook submissions yet.
+          </p>
+        )}
+      </SectionCard>
     </div>
   );
 }

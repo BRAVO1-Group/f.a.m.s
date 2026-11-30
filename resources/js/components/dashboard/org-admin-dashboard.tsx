@@ -1,22 +1,13 @@
 import { Link } from "@inertiajs/react";
-import {
-  Building2,
-  Users,
-  Briefcase,
-  BookOpen,
-  CheckCircle2,
-  Clock,
-  GraduationCap,
-} from "lucide-react";
-
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { KpiCard } from "@/components/dashboard/kpi-card";
-import { Badge } from "@/components/ui/badge";
+import {
+  DashboardHeader,
+  SectionCard,
+  StatStrip,
+  StatusPill,
+} from "@/components/dashboard/minimal-ui";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Progress } from "@/components/ui/progress";
-
 import { getGreeting } from "./get-greeting";
 
 // ------------------------------------------------------
@@ -125,35 +116,8 @@ export function OrgAdminDashboard({
   dashboardData: OrgAdminDashboardData;
 }) {
   const greeting = getGreeting();
-
   const { organization, supervisors, students, placements, statistics, recentPlacements } =
     dashboardData;
-
-  const getInitials = (studentName: string) =>
-    studentName
-      .split(" ")
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase();
-
-  const getStatusVariant = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "active":
-      case "approved":
-        return "default";
-
-      case "pending":
-      case "submitted":
-        return "secondary";
-
-      case "rejected":
-      case "declined":
-        return "destructive";
-
-      default:
-        return "outline";
-    }
-  };
 
   const formatDate = (date: string) =>
     new Date(date).toLocaleDateString("en-UG", {
@@ -164,373 +128,202 @@ export function OrgAdminDashboard({
 
   return (
     <div className="dashboard-page space-y-6 antialiased">
-      {/* HEADER */}
-
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {greeting}, {name}
-          </h1>
-
-          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-            {organization?.name ?? "Organization Dashboard"}
-            {" · "}
-            Managing {statistics.totalStudents} assigned students
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild size="sm" className="rounded-xl text-xs font-semibold">
-            <Link href="/placements">View Placements</Link>
-          </Button>
-
-          <Button asChild size="sm" variant="outline" className="rounded-xl text-xs font-semibold">
-            <Link href="/students">View Students</Link>
-          </Button>
-        </div>
-      </div>
-
-      {/* ORGANIZATION INFORMATION */}
+      <DashboardHeader
+        eyebrow={organization?.name ?? "Host Organization"}
+        title={`${greeting}, ${name}`}
+        actions={
+          <>
+            <Button asChild size="sm" className="h-9 rounded-lg text-xs font-medium">
+              <Link href="/placements">View Placements</Link>
+            </Button>
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="h-9 rounded-lg text-xs font-medium"
+            >
+              <Link href="/students">View Students</Link>
+            </Button>
+          </>
+        }
+      />
 
       {organization && (
-        <Card className="shadow-card border-border/80">
-          <CardContent className="flex flex-col sm:flex-row sm:items-center gap-4 p-4">
-            <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Building2 className="size-6" />
-            </div>
-
-            <div className="flex-1">
-              <h2 className="font-semibold text-base">{organization.name}</h2>
-
-              <p className="text-xs text-muted-foreground">
-                {organization.industry ?? "Industry not specified"}
-              </p>
-
-              <p className="text-xs text-muted-foreground mt-1">{organization.email}</p>
-            </div>
-
-            <Badge variant={getStatusVariant(organization.status)}>{organization.status}</Badge>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold text-foreground">{organization.name}</p>
+            <p className="text-xs text-muted-foreground">
+              {organization.industry ?? "Industry not specified"} · {organization.email}
+            </p>
+          </div>
+          <StatusPill status={organization.status} />
+        </div>
       )}
 
-      {/* KPI CARDS */}
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          label="Assigned Students"
-          value={statistics.totalStudents}
-          meta="Students attached to your organization"
-        />
-
+      {/* PRIMARY KPIS */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard label="Assigned Students" value={statistics.totalStudents} />
         <KpiCard
           label="Active Placements"
           value={statistics.activePlacements}
-          meta="Currently ongoing attachments"
+          unit={`of ${statistics.totalPlacements}`}
         />
-
-        <KpiCard
-          label="Pending Placements"
-          value={statistics.pendingPlacements}
-          meta="Awaiting placement progress"
-        />
-
-        <KpiCard
-          label="Field Supervisors"
-          value={statistics.totalSupervisors}
-          meta="Registered organization supervisors"
-        />
+        <KpiCard label="Pending Logbooks" value={statistics.submittedLogbooks} />
+        <KpiCard label="Field Supervisors" value={statistics.totalSupervisors} />
       </div>
 
-      {/* LOGBOOK STATISTICS */}
-
-      <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        <KpiCard
-          label="Total Logbooks"
-          value={statistics.totalLogbooks}
-          meta="Entries submitted by students"
-        />
-
-        <KpiCard
-          label="Pending Logbooks"
-          value={statistics.submittedLogbooks}
-          meta="Awaiting supervisor review"
-        />
-
-        <KpiCard
-          label="Approved Logbooks"
-          value={statistics.approvedLogbooks}
-          meta="Entries approved"
-        />
-
-        <KpiCard
-          label="Attendance Shifts"
-          value={statistics.attendanceShifts}
-          meta="Student check-ins recorded"
-        />
-
-        <KpiCard
-          label="Milestones Completed"
-          value={statistics.completedMilestones}
-          unit={`of ${statistics.totalMilestones}`}
-          meta="Assigned roadmap progress"
-        />
-      </div>
+      <StatStrip
+        items={[
+          { label: "Total Logbooks", value: statistics.totalLogbooks },
+          { label: "Approved Logbooks", value: statistics.approvedLogbooks },
+          { label: "Attendance Shifts", value: statistics.attendanceShifts },
+          {
+            label: "Milestones Completed",
+            value: `${statistics.completedMilestones} / ${statistics.totalMilestones}`,
+          },
+        ]}
+      />
 
       {/* ASSIGNED STUDENTS */}
-
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-foreground flex items-center gap-2">
-              <Users className="size-5 text-primary" />
-              Assigned Students
-            </h2>
-
-            <p className="text-xs text-muted-foreground">
-              Students undertaking attachment at your organization
-            </p>
-          </div>
-
-          <Button asChild size="sm" variant="outline">
-            <Link href="/students">View Student Records</Link>
+      <SectionCard
+        title="Assigned Students"
+        description="Students undertaking attachment at your organization"
+        action={
+          <Button asChild size="sm" variant="ghost" className="h-8 text-xs font-medium">
+            <Link href="/students">View all</Link>
           </Button>
-        </div>
-
+        }
+        contentClassName="p-0"
+      >
         {students.length === 0 ? (
-          <Card>
-            <CardContent className="py-10 text-center">
-              <GraduationCap className="mx-auto size-9 text-muted-foreground mb-2" />
-
-              <p className="font-medium text-sm">No students assigned yet</p>
-
-              <p className="text-xs text-muted-foreground mt-1">
-                Students assigned to your organization will appear here.
-              </p>
-            </CardContent>
-          </Card>
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            No students assigned yet.
+          </p>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {students.map((student) => {
-              const studentPlacements = placements.filter(
-                (placement) => placement.student?.id === student.id,
-              );
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border/50 text-left text-xs font-medium text-muted-foreground">
+                  <th className="px-5 py-3">Student</th>
+                  <th className="px-5 py-3">Student No.</th>
+                  <th className="px-5 py-3">Program</th>
+                  <th className="px-5 py-3">Year</th>
+                  <th className="px-5 py-3">Logbooks</th>
+                  <th className="px-5 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {students.map((student) => {
+                  const activePlacement = placements.find(
+                    (placement) =>
+                      placement.student?.id === student.id && placement.status === "active",
+                  );
+                  const loggedDays = activePlacement?.logbooks.length ?? 0;
 
-              const activePlacement = studentPlacements.find(
-                (placement) => placement.status === "active",
-              );
-
-              const loggedDays = activePlacement?.logbooks.length ?? 0;
-
-              return (
-                <Card
-                  key={student.id}
-                  className="shadow-card border-border/80 hover:border-primary/40 transition"
-                >
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="size-11 border border-border">
-                          <AvatarFallback className="bg-primary/10 text-primary font-bold text-sm">
-                            {getInitials(student.user?.name ?? "Student")}
-                          </AvatarFallback>
-                        </Avatar>
-
-                        <div>
-                          <CardTitle className="text-base font-semibold">
-                            {student.user?.name ?? "Unnamed Student"}
-                          </CardTitle>
-
-                          <CardDescription className="font-mono text-xs">
-                            {student.student_number}
-                          </CardDescription>
-                        </div>
-                      </div>
-
-                      <Badge variant={getStatusVariant(student.status)}>{student.status}</Badge>
-                    </div>
-                  </CardHeader>
-
-                  <CardContent className="space-y-4 text-xs">
-                    <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3">
-                      <div>
-                        <span className="text-[11px] text-muted-foreground block font-medium">
-                          Academic Program
-                        </span>
-
-                        <span className="font-semibold text-foreground">
-                          {student.program?.name ?? "Not specified"}
-                        </span>
-
-                        <span className="text-[11px] text-muted-foreground block">
-                          {student.program?.department?.name ?? "No department"}
-                        </span>
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] text-muted-foreground block font-medium">
-                          Year of Study
-                        </span>
-
-                        <span className="font-semibold text-foreground">
-                          Year {student.year_of_study}
-                        </span>
-
-                        <span className="text-[11px] text-muted-foreground block">
-                          {student.user?.email}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Active Placement</span>
-
-                        <span className="font-semibold">
-                          {activePlacement ? "Ongoing" : "No active placement"}
-                        </span>
-                      </div>
-
-                      <Progress value={activePlacement ? 100 : 0} className="h-2" />
-                    </div>
-
-                    <div className="flex items-center justify-between pt-1 border-t border-border/60">
-                      <span className="text-[11px] text-muted-foreground">
-                        Placements: <strong>{studentPlacements.length}</strong>
-                      </span>
-
-                      <span className="text-[11px] text-muted-foreground">
-                        Logbook entries: <strong>{loggedDays}</strong>
-                      </span>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+                  return (
+                    <tr key={student.id}>
+                      <td className="px-5 py-3">
+                        <p className="font-medium text-foreground">
+                          {student.user?.name ?? "Unnamed Student"}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{student.user?.email}</p>
+                      </td>
+                      <td className="px-5 py-3 font-mono text-xs text-muted-foreground">
+                        {student.student_number}
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground">
+                        {student.program?.name ?? "—"}
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground tabular-nums">
+                        Year {student.year_of_study}
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground tabular-nums">{loggedDays}</td>
+                      <td className="px-5 py-3">
+                        <StatusPill status={student.status} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
-      </div>
+      </SectionCard>
 
-      {/* FIELD SUPERVISORS */}
-
-      <Card className="shadow-card border-border/80">
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Users className="size-5 text-primary" />
-            Organization Supervisors
-          </CardTitle>
-
-          <CardDescription>Supervisors registered under your organization</CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          {supervisors.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-6">
-              No supervisors registered yet.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {supervisors.map((supervisor) => (
-                <div
-                  key={supervisor.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <Avatar className="size-10">
-                      <AvatarFallback className="bg-primary/10 text-primary font-semibold">
-                        {getInitials(supervisor.user?.name ?? "Supervisor")}
-                      </AvatarFallback>
-                    </Avatar>
-
-                    <div>
-                      <p className="text-sm font-semibold">
-                        {supervisor.user?.name ?? "Unnamed Supervisor"}
-                      </p>
-
-                      <p className="text-xs text-muted-foreground">
-                        {supervisor.job_title ?? "Field Supervisor"}
-                        {supervisor.department ? ` · ${supervisor.department}` : ""}
-                      </p>
-
-                      <p className="text-xs text-muted-foreground">{supervisor.user?.email}</p>
-                    </div>
-                  </div>
-
-                  <Badge variant={getStatusVariant(supervisor.status)}>{supervisor.status}</Badge>
+      {/* ORGANIZATION SUPERVISORS */}
+      <SectionCard
+        title="Organization Supervisors"
+        description="Supervisors registered under your organization"
+        contentClassName="p-0"
+      >
+        {supervisors.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            No supervisors registered yet.
+          </p>
+        ) : (
+          <div className="divide-y divide-border/50">
+            {supervisors.map((supervisor) => (
+              <div
+                key={supervisor.id}
+                className="flex flex-col justify-between gap-2 px-5 py-3.5 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    {supervisor.user?.name ?? "Unnamed Supervisor"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {supervisor.job_title ?? "Field Supervisor"}
+                    {supervisor.department ? ` · ${supervisor.department}` : ""}
+                    {supervisor.user?.email ? ` · ${supervisor.user.email}` : ""}
+                  </p>
                 </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                <StatusPill status={supervisor.status} />
+              </div>
+            ))}
+          </div>
+        )}
+      </SectionCard>
 
       {/* RECENT PLACEMENTS */}
-
-      <Card className="shadow-card border-border/80">
-        <CardHeader className="flex flex-col items-start justify-between gap-3 pb-3 sm:flex-row sm:items-center">
-          <div>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Briefcase className="size-5 text-primary" />
-              Recent Placements
-            </CardTitle>
-
-            <CardDescription>Latest student placement records at your organization</CardDescription>
-          </div>
-
-          <Button asChild size="sm" variant="outline">
-            <Link href="/placements">View All Placements</Link>
+      <SectionCard
+        title="Recent Placements"
+        description="Latest student placement records"
+        action={
+          <Button asChild size="sm" variant="ghost" className="h-8 text-xs font-medium">
+            <Link href="/placements">View all</Link>
           </Button>
-        </CardHeader>
-
-        <CardContent className="space-y-3">
-          {recentPlacements.length === 0 ? (
-            <div className="py-8 text-center text-sm text-muted-foreground border border-dashed rounded-xl">
-              <Briefcase className="mx-auto size-8 mb-2" />
-              No placement records available yet.
-            </div>
-          ) : (
-            recentPlacements.map((placement) => (
+        }
+        contentClassName="p-0"
+      >
+        {recentPlacements.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            No placement records available yet.
+          </p>
+        ) : (
+          <div className="divide-y divide-border/50">
+            {recentPlacements.map((placement) => (
               <div
                 key={placement.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
+                className="flex flex-col justify-between gap-2 px-5 py-4 sm:flex-row sm:items-center"
               >
-                <div className="space-y-1">
-                  <p className="font-semibold text-sm">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-medium text-foreground">
                     {placement.student?.user?.name ?? "Student"}
                   </p>
-
                   <p className="text-xs text-muted-foreground">
-                    {placement.student?.student_number ?? "No registration number"}
+                    Supervisor: {placement.supervisor?.user?.name ?? "Not assigned"} ·{" "}
+                    <span className="tabular-nums">
+                      {formatDate(placement.start_date)} – {formatDate(placement.end_date)}
+                    </span>{" "}
+                    · {placement.logbooks.length} logbooks
                   </p>
-
-                  <p className="text-xs text-muted-foreground">
-                    Supervisor: {placement.supervisor?.user?.name ?? "Not assigned"}
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-muted-foreground">
-                    <span>
-                      <Clock className="inline size-3 mr-1" />
-                      {formatDate(placement.start_date)}
-                    </span>
-
-                    <span>
-                      <CheckCircle2 className="inline size-3 mr-1" />
-                      {formatDate(placement.end_date)}
-                    </span>
-
-                    <span>
-                      <BookOpen className="inline size-3 mr-1" />
-                      {placement.logbooks.length} logbook entries
-                    </span>
-                  </div>
                 </div>
-
-                <Badge variant={getStatusVariant(placement.status)}>{placement.status}</Badge>
+                <StatusPill status={placement.status} />
               </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
+            ))}
+          </div>
+        )}
+      </SectionCard>
     </div>
   );
 }
