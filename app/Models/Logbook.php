@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Models;
-
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -10,14 +9,20 @@ class Logbook extends Model
     protected $fillable = [
         'placement_id',
         'log_date',
+        'title',
         'activities',
         'skills_learned',
+        'tools_used',
         'challenges',
+        'solutions',
         'hours_worked',
+        'arrival_time',
+        'departure_time',
         'status',
-        'supervisor_comments',
-        'reviewed_at',
+        'supervisor_feedback',
+        'submitted_at',
         'reviewed_by',
+        'reviewed_at',
     ];
 
     protected function casts(): array
@@ -25,6 +30,8 @@ class Logbook extends Model
         return [
             'log_date' => 'date',
             'hours_worked' => 'decimal:2',
+            'tools_used' => 'array',
+            'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
         ];
     }
@@ -32,10 +39,5 @@ class Logbook extends Model
     public function placement(): BelongsTo
     {
         return $this->belongsTo(Placement::class);
-    }
-
-    public function reviewer(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'reviewed_by');
     }
 }

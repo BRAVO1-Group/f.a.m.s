@@ -11,12 +11,14 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Organization;
 
 #[Fillable([
     'name',
     'email',
     'password',
     'university_id',
+    'organization_id',
     'email_verified_at',
 ])]
 #[Hidden(['password', 'remember_token'])]
@@ -52,5 +54,9 @@ class User extends Authenticatable
     public function university(): BelongsTo
     {
         return $this->belongsTo(University::class);
+    }
+    public function organization(): BelongsTo
+   {
+    return $this->belongsTo(Organization::class);
     }
 }
