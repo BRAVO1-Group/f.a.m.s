@@ -1,11 +1,17 @@
 import { useState, useEffect } from "react";
-import { Key, Lock, RefreshCw, Search, Shield, ShieldCheck } from "lucide-react";
+import { Info, Key, Lock, RefreshCw, Search, Shield, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   Select,
   SelectContent,
@@ -127,36 +133,53 @@ export default function RbacPage() {
       </div>
 
       {/* ── Role Security Tier Hierarchy ── */}
-      <div className="grid gap-3 grid-cols-2 md:grid-cols-5">
-        {(Object.keys(ROLE_TIERS) as AppRole[]).map((r) => {
-          const t = ROLE_TIERS[r];
-          const activePermCount = (matrix[r] || []).length;
-          return (
-            <Card
-              key={r}
-              className={`border transition-colors shadow-none ${
-                r === role ? "border-foreground/40 bg-muted/40" : "border-border/60 bg-card"
-              }`}
-            >
-              <CardContent className="p-4 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-foreground text-xs">{ROLE_LABELS[r]}</span>
-                  <Badge variant="secondary" className="text-[10px]">
-                    Tier {t.tier}
-                  </Badge>
-                </div>
-                <p className="text-[11px] text-muted-foreground line-clamp-2">{t.description}</p>
-                <div className="pt-2 border-t border-border/50 flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground text-[10px]">Privileges:</span>
-                  <span className="font-mono text-[11px] font-semibold text-foreground">
-                    {activePermCount} / {SYSTEM_PERMISSIONS.length}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+      <TooltipProvider delayDuration={150}>
+        <div className="grid gap-3 grid-cols-2 md:grid-cols-5">
+          {(Object.keys(ROLE_TIERS) as AppRole[]).map((r) => {
+            const t = ROLE_TIERS[r];
+            const activePermCount = (matrix[r] || []).length;
+            return (
+              <Card
+                key={r}
+                className={`border transition-colors shadow-none ${
+                  r === role ? "border-foreground/40 bg-muted/40" : "border-border/60 bg-card"
+                }`}
+              >
+                <CardContent className="p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="font-semibold text-foreground text-xs">{ROLE_LABELS[r]}</span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Badge variant="secondary" className="text-[10px]">
+                        Tier {t.tier}
+                      </Badge>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={`${ROLE_LABELS[r]} details`}
+                            className="text-muted-foreground hover:text-foreground transition-colors"
+                          >
+                            <Info className="size-3.5" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs text-xs">
+                          {t.description}
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
+                  </div>
+                  <div className="pt-2 border-t border-border/50 flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground text-[10px]">Privileges:</span>
+                    <span className="font-mono text-[11px] font-semibold text-foreground">
+                      {activePermCount} / {SYSTEM_PERMISSIONS.length}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </TooltipProvider>
 
       {/* ── Interactive Permissions Matrix Table ── */}
       <Card className="shadow-card border-border/80">
@@ -244,8 +267,25 @@ export default function RbacPage() {
                             {perm.category.split(" ")[0]}
                           </Badge>
                         </div>
-                        <p className="font-semibold text-xs text-foreground mt-0.5">{perm.label}</p>
-                        <p className="text-[11px] text-muted-foreground">{perm.description}</p>
+                        <div className="mt-0.5 flex items-center gap-1.5">
+                          <p className="font-semibold text-xs text-foreground">{perm.label}</p>
+                          <TooltipProvider delayDuration={150}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={`${perm.label} details`}
+                                  className="text-muted-foreground hover:text-foreground transition-colors"
+                                >
+                                  <Info className="size-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-xs text-xs">
+                                {perm.description}
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </div>
                       </div>
                     </TableCell>
 

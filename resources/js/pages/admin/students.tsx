@@ -145,65 +145,39 @@ export default function StudentsPage() {
 
   return (
     <div className="dashboard-page space-y-6 antialiased">
-      {/* ── High-Contrast Page Banner Card (Clean, Readable, No Eye-Straining Gradient) ── */}
-      <Card className="rounded-xl border border-border/60 bg-card">
-        <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary" className="text-xs font-semibold">
-                Candidate Roster
-              </Badge>
-              <span className="text-xs text-muted-foreground">
-                {currentSupervisor?.organization_name ?? "Host Organization"} · Internship Progress &amp; Supervision
-              </span>
-            </div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Assigned Student Interns
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
-              Click on any student card to open their detailed supervision, attendance verification, workplace conduct, strengths, and grading workspace.
-            </p>
-          </div>
+      <div className="flex flex-col gap-4 border-b border-border/50 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            {currentSupervisor?.organization_name ?? "Host Organization"}
+          </p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+            Assigned Student Interns
+          </h1>
+        </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              asChild
-              size="sm"
-              className="h-9 rounded-lg text-xs font-semibold gap-1.5"
-            >
-              <Link href="/review">
-                <BookOpen className="size-3.5" />
-                Review Submissions Queue
-              </Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            asChild
+            size="sm"
+            className="h-9 rounded-lg text-xs font-medium gap-1.5"
+          >
+            <Link href="/review">
+              <BookOpen className="size-3.5" />
+              Review Submissions Queue
+            </Link>
+          </Button>
+        </div>
+      </div>
 
       {/* ── 4 Quiet KPI Summary Cards ── */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          label="Assigned Candidates"
-          value={scopedCohort.length}
-          unit="students"
-          meta="Under active supervision"
-        />
-        <KpiCard
-          label="Average Completion"
-          value={`${avgPct}%`}
-          meta={`${avgDaysLogged} of 60 days logged avg`}
-        />
-        <KpiCard
-          label="Pending Logbooks"
-          value={2}
-          unit="entries"
-          meta="Submitted logs awaiting sign-off"
-        />
+        <KpiCard label="Assigned Candidates" value={scopedCohort.length} unit="students" />
+        <KpiCard label="Average Completion" value={`${avgPct}%`} />
+        <KpiCard label="Pending Logbooks" value={2} unit="entries" />
         <KpiCard
           label="Clearance Ready"
           value={scopedCohort.filter((s) => s.daysLogged >= 60).length}
           unit="students"
-          meta="Completed 60 / 60 days"
         />
       </div>
 

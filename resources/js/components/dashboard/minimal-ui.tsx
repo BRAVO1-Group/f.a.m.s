@@ -1,5 +1,40 @@
 import type { ReactNode } from "react";
+import { Info } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+
+/** Minimalist info icon that reveals helper text on hover. */
+export function InfoTooltip({
+  text,
+  label = "More info",
+}: {
+  text: string;
+  label?: string;
+}) {
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={label}
+            className="inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <Info className="size-3.5" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-xs text-xs">
+          {text}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 /** Minimalist dashboard page header with clear typographic hierarchy. */
 export function DashboardHeader({
@@ -52,9 +87,9 @@ export function SectionCard({
       className={cn("rounded-xl border border-border/60 bg-card shadow-none", className)}
     >
       <div className="flex flex-col gap-2 border-b border-border/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="flex items-center gap-1.5">
           <h2 className="text-sm font-semibold tracking-tight text-foreground">{title}</h2>
-          {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
+          {description && <InfoTooltip text={description} label={`${title} info`} />}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>

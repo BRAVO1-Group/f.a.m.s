@@ -268,24 +268,9 @@ export default function ReviewPage() {
 
       {/* ── 3 Quiet KPI Summary Cards ── */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <KpiCard
-          label="Pending Sign-Off"
-          value={pendingCount}
-          unit="entries"
-          meta="Submitted logbooks awaiting your review"
-        />
-        <KpiCard
-          label="Signed & Approved"
-          value={approvedCount}
-          unit="entries"
-          meta="Verified with field mentor comments"
-        />
-        <KpiCard
-          label="Revisions Requested"
-          value={correctionsCount}
-          unit="entries"
-          meta="Returned to student for updates"
-        />
+        <KpiCard label="Pending Sign-Off" value={pendingCount} unit="entries" />
+        <KpiCard label="Signed & Approved" value={approvedCount} unit="entries" />
+        <KpiCard label="Revisions Requested" value={correctionsCount} unit="entries" />
       </div>
 
       {/* ── Unified Toolbar: Status Tabs + Search + Intern Filter ── */}

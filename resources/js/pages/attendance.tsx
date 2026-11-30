@@ -121,9 +121,7 @@ export default function AttendancePage() {
           meta={
             props.canRecordAttendance && todayRow?.check_out
               ? `${fmt(todayRow.check_in)} – ${fmt(todayRow.check_out)}`
-              : props.canRecordAttendance
-                ? undefined
-                : "Attendance recorded by assigned students"
+              : undefined
           }
         >
           {props.canRecordAttendance && !todayRow ? (

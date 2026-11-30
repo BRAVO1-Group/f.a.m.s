@@ -270,27 +270,13 @@ export default function EvaluationsPage() {
 
       {/* ── Metrics ── */}
       <div className="grid gap-3 sm:grid-cols-4">
-        <KpiCard
-          label="Total Evaluations"
-          value={evalList.length}
-          meta="Signed assessments"
-        />
-        <KpiCard
-          label="Average Score"
-          value="4.8"
-          unit="/ 5.0"
-          meta="Distinction tier"
-        />
+        <KpiCard label="Total Evaluations" value={evalList.length} />
+        <KpiCard label="Average Score" value="4.8" unit="/ 5.0" />
         <KpiCard
           label="Job Endorsements"
           value={evalList.filter((e) => e.recommendation === "full_time_offer").length}
-          meta="Full-time recommended"
         />
-        <KpiCard
-          label="Defense Ready"
-          value="3 of 4"
-          meta="Clearance unlocked"
-        />
+        <KpiCard label="Defense Ready" value="3 of 4" />
       </div>
 
       {/* ── Evaluations Table ── */}

@@ -249,52 +249,14 @@ export default function SupervisorsPage() {
 
   return (
     <div className="space-y-6 antialiased">
-      {/* ── Host Organization Supervision Model Banner ── */}
-      <Card className="rounded-xl border border-border/60 bg-card shadow-none">
-        <CardContent className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="rounded-lg border border-border/60 bg-muted p-2 text-foreground shrink-0">
-              <Building2 className="size-4.5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-sm text-foreground">
-                  Host Organization Field Supervision &amp; University Credentials
-                </span>
-                <Badge variant="secondary" className="text-[11px] font-medium">
-                  Pre-Provisioned Logins
-                </Badge>
-                <Badge variant="outline" className="text-[11px] font-medium">
-                  Student-Bound Access
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                Host Organization Field Supervisors receive login credentials directly from the
-                university. When an organization is assigned to an intern, the field supervisor&apos;s
-                login is automatically linked strictly to that student.
-              </p>
-            </div>
-          </div>
-          <Badge variant="secondary" className="gap-1.5 text-xs font-medium shrink-0">
-            <ShieldCheck className="size-3.5" /> University Provisioned
-          </Badge>
-        </CardContent>
-      </Card>
-
-      {/* ── Page Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="font-display text-2xl font-bold sm:text-3xl tracking-tight text-foreground">
-              Field Mentor Accounts
-            </h1>
-            <Badge variant="secondary" className="text-xs font-medium">
-              Student Host Organizations
-            </Badge>
-          </div>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Academic Supervisors provision Field Mentor accounts strictly for the host organizations where students are placed (peer Academic Supervisor accounts are not created here).
+      <div className="flex flex-col gap-4 border-b border-border/50 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Student Host Organizations
           </p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+            Field Mentor Accounts
+          </h1>
         </div>
 
         <Button
@@ -303,7 +265,7 @@ export default function SupervisorsPage() {
             setCreateOpen(true);
           }}
           size="sm"
-          className="rounded-lg font-semibold text-xs h-9 shrink-0"
+          className="rounded-lg font-medium text-xs h-9 shrink-0"
         >
           <UserPlus className="mr-1.5 size-4" />
           Create Field Mentor Account
@@ -312,21 +274,9 @@ export default function SupervisorsPage() {
 
       {/* ── Summary Metrics ── */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <KpiCard
-          label="Total Supervisors"
-          value={supervisorsList.length}
-          meta="Registered mentors & faculty"
-        />
-        <KpiCard
-          label="Host Org Mentors"
-          value={orgCount}
-          meta="Field mentors across partner firms"
-        />
-        <KpiCard
-          label="University Academic Assessors"
-          value={uniCount}
-          meta="Departmental faculty lecturers"
-        />
+        <KpiCard label="Total Supervisors" value={supervisorsList.length} />
+        <KpiCard label="Host Org Mentors" value={orgCount} />
+        <KpiCard label="University Academic Assessors" value={uniCount} />
       </div>
 
       {/* ── Search & Filter Controls ── */}

@@ -158,57 +158,20 @@ export default function AssignmentsPage() {
 
   return (
     <div className="space-y-6 antialiased">
-      {/* ── Organization Assignment as Field Supervision Explainer Banner ── */}
-      <Card className="rounded-xl border border-border/60 bg-card shadow-none">
-        <CardContent className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="rounded-lg border border-border/60 bg-muted p-2 text-foreground shrink-0">
-              <Building2 className="size-4.5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-sm text-foreground">
-                  Organization Assignment as Field Supervision
-                </span>
-                <Badge variant="secondary" className="text-[11px] font-medium">
-                  Pre-Provisioned University Credentials
-                </Badge>
-                <Badge variant="outline" className="text-[11px] font-medium">
-                  Student-Bound Logins
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                Assigning a student to a host organization pairs the company&apos;s designated Field Supervisor and issues a pre-provisioned university login strictly bound to that student&apos;s logbook.
-              </p>
-            </div>
-          </div>
-          <Badge variant="secondary" className="gap-1.5 text-xs font-medium shrink-0">
-            <ShieldCheck className="size-3.5" /> Direct University Dispatch
-          </Badge>
-        </CardContent>
-      </Card>
-
-      {/* ── Page Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="font-display text-2xl font-bold sm:text-3xl tracking-tight text-foreground">
-              Supervisor &amp; Organization Pairing
-            </h1>
-            <Badge variant="secondary" className="text-xs font-medium">
-              Dual Mentorship
-            </Badge>
-          </div>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Pair students with host organization field supervisors and faculty mentors. Field
-            supervisors receive pre-provisioned university logins.
+      <div className="flex flex-col gap-4 border-b border-border/50 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Dual Mentorship
           </p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+            Supervisor &amp; Organization Pairing
+          </h1>
         </div>
 
         <Button
           onClick={() => openAssignModal("student-4")}
           size="sm"
-          className="rounded-lg font-semibold text-xs h-9 shrink-0"
+          className="rounded-lg font-medium text-xs h-9 shrink-0"
         >
           <Plus className="mr-1.5 size-4" />
           Assign Student Pair
@@ -217,26 +180,13 @@ export default function AssignmentsPage() {
 
       {/* ── Summary Metrics ── */}
       <div className="grid gap-4 sm:grid-cols-4">
-        <KpiCard
-          label="Total Placed Candidates"
-          value={universityCohort.length}
-          meta="Enrolled attachment cohort"
-        />
+        <KpiCard label="Total Placed Candidates" value={universityCohort.length} />
         <KpiCard
           label="Dual-Supervised Rate"
           value={`${Math.round((dualAssignedCount / universityCohort.length) * 100)}%`}
-          meta={`${dualAssignedCount} of ${universityCohort.length} fully paired`}
         />
-        <KpiCard
-          label="Missing Academic Assessor"
-          value={missingAcademicCount}
-          meta="Requires faculty allocation"
-        />
-        <KpiCard
-          label="Available Supervisors"
-          value={supervisorsList.length}
-          meta={`${orgSupervisors.length} Org · ${uniSupervisors.length} Faculty`}
-        />
+        <KpiCard label="Missing Academic Assessor" value={missingAcademicCount} />
+        <KpiCard label="Available Supervisors" value={supervisorsList.length} />
       </div>
 
       {/* ── Candidate Pairing Table ── */}
