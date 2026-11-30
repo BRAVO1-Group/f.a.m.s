@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { KpiCard } from "@/components/dashboard/kpi-card";
+import { InfoTooltip } from "@/components/dashboard/minimal-ui";
 import { useAppUser } from "@/lib/app-user";
 import {
   getStoredActivities,
@@ -495,17 +496,15 @@ ${items || "<p>No activities recorded.</p>"}
       {/* ── Analytics Charts Grid ── */}
       <div className="grid gap-4 lg:grid-cols-12">
         {/* Daily Working Hours & Activity Trend */}
-        <Card className="lg:col-span-7 rounded-xl border border-border/60">
+        <Card className="lg:col-span-7 rounded-xl border border-border/60 shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <TrendingUp className="size-4 text-primary" />
               {isMentorOrAdmin
                 ? "Supervised Daily Working Hours Trend"
                 : "Daily Working Hours & Activity Trend"}
+              <InfoTooltip text="Logged workplace hours and competencies verified across each activity date" />
             </CardTitle>
-            <CardDescription>
-              Logged workplace hours and competencies verified across each activity date
-            </CardDescription>
           </CardHeader>
           <CardContent>
             {dailyTrendData.length > 0 ? (
@@ -552,15 +551,13 @@ ${items || "<p>No activities recorded.</p>"}
         </Card>
 
         {/* Verification Status Breakdown Donut Chart */}
-        <Card className="lg:col-span-5 rounded-xl border border-border/60">
+        <Card className="lg:col-span-5 rounded-xl border border-border/60 shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <PieChartIcon className="size-4 text-primary" />
               Field Mentor Sign-Off Breakdown
+              <InfoTooltip text="Distribution of Approved vs. Submitted logbook entries" />
             </CardTitle>
-            <CardDescription>
-              Distribution of Approved vs. Submitted logbook entries
-            </CardDescription>
           </CardHeader>
           <CardContent>
             {statusChartData.length > 0 ? (
@@ -603,15 +600,13 @@ ${items || "<p>No activities recorded.</p>"}
       </div>
 
       {/* Top Competencies & Tools Chart */}
-      <Card className="rounded-xl border border-border/60">
+      <Card className="rounded-xl border border-border/60 shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <BarChart3 className="size-4 text-primary" />
             Top Competencies &amp; Technical Tools Verified
+            <InfoTooltip text="Most frequently documented skills and frameworks across supervised logbook entries" />
           </CardTitle>
-          <CardDescription>
-            Most frequently documented skills and frameworks across supervised logbook entries
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {skillsFrequencyData.length > 0 ? (

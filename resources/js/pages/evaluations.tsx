@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { KpiCard } from "@/components/dashboard/kpi-card";
+import { InfoTooltip } from "@/components/dashboard/minimal-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -280,12 +281,12 @@ export default function EvaluationsPage() {
       </div>
 
       {/* ── Evaluations Table ── */}
-      <Card className="shadow-card border-border/80">
+      <Card className="rounded-xl border border-border/60 bg-card shadow-none">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">Official Assessment Records</CardTitle>
-          <CardDescription>
-            Historical mid-term and final performance rubrics certified by appointed supervisors
-          </CardDescription>
+          <div className="flex items-center gap-1.5">
+            <CardTitle className="text-base font-semibold">Official Assessment Records</CardTitle>
+            <InfoTooltip text="Historical mid-term and final performance rubrics certified by appointed supervisors" />
+          </div>
         </CardHeader>
         <CardContent>
           <Table>

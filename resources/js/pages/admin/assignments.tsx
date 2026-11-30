@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { KpiCard } from "@/components/dashboard/kpi-card";
+import { InfoTooltip } from "@/components/dashboard/minimal-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -190,16 +191,13 @@ export default function AssignmentsPage() {
       </div>
 
       {/* ── Candidate Pairing Table ── */}
-      <Card className="shadow-card border-border/80">
+      <Card className="rounded-xl border border-border/60 bg-card shadow-none">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+          <div className="flex items-center gap-1.5">
             <CardTitle className="text-base font-semibold">
               Candidate Supervisor Allocation Matrix
             </CardTitle>
-            <CardDescription>
-              Assigning a host organization pairs the company's designated Field Supervisor and
-              issues a pre-provisioned university login tied to that candidate
-            </CardDescription>
+            <InfoTooltip text="Assigning a host organization pairs the company's designated Field Supervisor and issues a pre-provisioned university login tied to that candidate" />
           </div>
         </CardHeader>
         <CardContent>
