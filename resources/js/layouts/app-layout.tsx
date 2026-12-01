@@ -143,7 +143,7 @@ const NAV: NavItem[] = [
   },
   {
     to: "/supervisors",
-    label: "Field Mentor Accounts",
+    label: "Supervisor Accounts",
     icon: UserPlus,
     roles: ["uni_admin", "org_admin", "system_admin"],
     category: "governance",

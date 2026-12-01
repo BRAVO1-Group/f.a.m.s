@@ -167,7 +167,7 @@ export default function ReviewPage() {
     if (!comment) {
       const msg =
         status === "approved"
-          ? "Please enter a Field Mentor comment before signing off on this logbook entry."
+          ? "Please enter a Host Field Supervisor comment before signing off on this logbook entry."
           : "Please provide specific revision instructions so the student knows what to correct.";
       setFormWarning(msg);
       toast.warning("Empty Form Warning", {
@@ -201,7 +201,7 @@ export default function ReviewPage() {
               description:
                 status === "approved"
                   ? `Signed off "${act.title}" for ${internName}.`
-                  : `Returned "${act.title}" to ${internName} with mentor comments.`,
+                  : `Returned "${act.title}" to ${internName} with Host Field Supervisor comments.`,
             },
           );
         },
@@ -234,7 +234,7 @@ export default function ReviewPage() {
                 Field Supervision
               </Badge>
               <span className="text-xs text-muted-foreground">
-                Logbook Sign-Off &amp; Mentor Comments
+                Logbook Sign-Off &amp; Host Field Supervisor Comments
               </span>
             </div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -242,7 +242,7 @@ export default function ReviewPage() {
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
               Inspect submitted student logbooks, verify shift hours and tools utilized, and write
-              your official Field Mentor comment before signing off.
+              your official Host Field Supervisor comment before signing off.
             </p>
           </div>
 
@@ -343,7 +343,7 @@ export default function ReviewPage() {
           }
           description={
             filter === "submitted"
-              ? "There are no pending student logbook entries awaiting your field mentor signature right now."
+              ? "There are no pending student logbook entries awaiting your host field supervisor signature right now."
               : "Try switching between Pending, Signed Off, and Revisions or clearing your active search filter."
           }
           secondaryAction={
@@ -594,7 +594,7 @@ export default function ReviewPage() {
                   </div>
                 )}
 
-                {/* Existing Mentor Comment (if already reviewed) */}
+                {/* Existing Host Field Supervisor Comment (if already reviewed) */}
                 {(selectedActivity.supervisor_feedback ||
                   selectedActivity.status === "approved") && (
                   <div className="rounded-xl border border-border/60 bg-muted/30 p-4 space-y-1.5">
@@ -602,8 +602,8 @@ export default function ReviewPage() {
                       <span className="text-xs font-bold flex items-center gap-1.5 text-foreground">
                         <CheckCircle2 className="size-4 text-[#589E10] dark:text-[#9CE840]" />
                         {selectedActivity.status === "approved"
-                          ? "APPROVED — Officially Signed Off by Field Mentor"
-                          : "REVISION REQUESTED — Mentor Feedback"}
+                          ? "APPROVED — Officially Signed Off by Host Field Supervisor"
+                          : "REVISION REQUESTED — Host Field Supervisor Feedback"}
                       </span>
                       {selectedActivity.reviewed_at && (
                         <span className="font-mono text-[11px] text-muted-foreground">
@@ -613,12 +613,12 @@ export default function ReviewPage() {
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed">
                       {selectedActivity.supervisor_feedback ||
-                        "Verified and approved by Field Mentor."}
+                        "Verified and approved by Host Field Supervisor."}
                     </p>
                   </div>
                 )}
 
-                {/* 4. Field Mentor Sign-Off & Comment Box (With Empty Form Validation Warning) */}
+                {/* 4. Host Field Supervisor Sign-Off & Comment Box (With Empty Form Validation Warning) */}
                 <div className="space-y-3 border-t border-border/50 pt-4">
                   <div className="flex items-center justify-between">
                     <label
@@ -626,7 +626,7 @@ export default function ReviewPage() {
                       className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5"
                     >
                       <MessageSquareText className="size-3.5" />
-                      4. Field Mentor Comment &amp; Official Sign-Off *
+                      4. Host Field Supervisor Comment &amp; Official Sign-Off *
                     </label>
                     <span className="text-[11px] text-muted-foreground">
                       Required before sign-off or revision
@@ -647,7 +647,7 @@ export default function ReviewPage() {
                     id="mentor-feedback-box"
                     rows={3}
                     value={feedback[selectedActivity.id] ?? ""}
-                    placeholder={`Write your field mentor comment or guidance for ${nameOf(selectedActivity.student_id)} (required)...`}
+                    placeholder={`Write your host field supervisor comment or guidance for ${nameOf(selectedActivity.student_id)} (required)...`}
                     onChange={(e) => {
                       setFeedback({ ...feedback, [selectedActivity.id]: e.target.value });
                       if (formWarning && e.target.value.trim()) {

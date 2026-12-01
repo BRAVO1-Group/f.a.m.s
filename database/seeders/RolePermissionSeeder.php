@@ -15,7 +15,7 @@ class RolePermissionSeeder extends Seeder
             'student' => 'Student',
             'supervisor' => 'Supervisor',
             'university_supervisor' => 'University Supervisor',
-            'org_admin' => 'Organization Administrator',
+            'org_admin' => 'Legacy Organization Administrator (Review)',
             'uni_admin' => 'University Administrator',
             'system_admin' => 'System Administrator',
         ];
@@ -131,6 +131,7 @@ class RolePermissionSeeder extends Seeder
             ],
 
             'org_admin' => [
+                // Preserve permissions only for unconverted legacy accounts awaiting review.
                 'logs:approve',
                 'attendance:audit',
                 'milestones:certify',

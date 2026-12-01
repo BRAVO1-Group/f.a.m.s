@@ -193,7 +193,7 @@ export default function MilestonesPage() {
         preserveScroll: true,
         onSuccess: () => {
           toast.success(
-            markCompleted ? "Milestone signed off & completed" : "Mentor feedback saved",
+            markCompleted ? "Milestone signed off & completed" : "Supervisor feedback saved",
           );
           setReviewMilestone(null);
           setFeedbackDraft("");
@@ -219,7 +219,7 @@ export default function MilestonesPage() {
             </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Structured competency checkpoints, weekly sprint deliverables, and mentor sign-offs.
+            Structured competency checkpoints, weekly sprint deliverables, and Host Field Supervisor sign-offs.
           </p>
         </div>
 
@@ -519,7 +519,7 @@ export default function MilestonesPage() {
                   <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-xs">
                     <div className="flex items-center gap-1.5 font-semibold text-foreground">
                       <Sparkles className="size-3.5 text-muted-foreground" />
-                      <span>Mentor Feedback</span>
+                      <span>Host Field Supervisor Feedback</span>
                     </div>
                     <p className="mt-1 text-muted-foreground leading-relaxed">
                       &ldquo;{item.supervisor_feedback}&rdquo;
@@ -565,7 +565,7 @@ export default function MilestonesPage() {
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-2">
-              <Label htmlFor="m-feedback">Mentor Feedback</Label>
+              <Label htmlFor="m-feedback">Host Field Supervisor Feedback</Label>
               <Textarea
                 id="m-feedback"
                 rows={3}

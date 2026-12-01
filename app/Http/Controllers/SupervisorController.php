@@ -71,7 +71,7 @@ class SupervisorController extends Controller
                 'type' => $type,
                 'organization_id' => $type === 'organization' ? $organizationId : null,
                 'university_id' => $universityId,
-                'job_title' => $validated['job_title'] ?? 'Workplace Field Mentor',
+                'job_title' => $validated['job_title'] ?? 'Host Field Supervisor',
                 'department' => $validated['department'] ?? 'Operations',
                 'phone' => $validated['phone'] ?? null,
                 'status' => $validated['status'] ?? 'active',

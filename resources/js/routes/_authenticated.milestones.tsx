@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authenticated/milestones")({
       { title: "Milestones Roadmap — InternTrack" },
       {
         name: "description",
-        content: "Track internship phases, weekly deliverables, and mentor milestones.",
+        content: "Track internship phases, weekly deliverables, and supervisor milestones.",
       },
       { property: "og:title", content: "Milestones Roadmap — InternTrack" },
       { property: "og:type", content: "website" },

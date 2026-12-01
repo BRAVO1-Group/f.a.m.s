@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_authenticated/assignments")({
       {
         name: "description",
         content:
-          "Pair students with host organization mentors and university academic supervisors.",
+          "Pair students with Host Field Supervisors and University Supervisors.",
       },
       { property: "og:title", content: "Supervisor Pairing — InternTrack" },
       { property: "og:type", content: "website" },

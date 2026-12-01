@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authenticated/supervisors")({
       { title: "Supervisor Accounts — InternTrack" },
       {
         name: "description",
-        content: "Create and manage host organization mentors and university academic supervisors.",
+        content: "Create and manage Host Field Supervisors and University Supervisors.",
       },
       { property: "og:title", content: "Supervisor Accounts — InternTrack" },
       { property: "og:type", content: "website" },

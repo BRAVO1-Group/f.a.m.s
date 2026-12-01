@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, router, useForm } from "@inertiajs/react";
 import {
+  BookOpen,
   Briefcase,
   Building2,
   Eye,
@@ -23,6 +24,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 type DemoAccount = {
   label: string;
+  tier: number;
+  roleLabel: string;
   email: string;
   schoolId: string;
   icon: typeof GraduationCap;
@@ -31,26 +34,42 @@ type DemoAccount = {
 const DEMO_ACCOUNTS: DemoAccount[] = [
   {
     label: "Student",
+    tier: 1,
+    roleLabel: "Tier 1 · Student Intern",
     email: "alice@university.ac.ug",
     schoolId: "22/U/10428/PS",
     icon: GraduationCap,
   },
   {
-    label: "Supervisor",
+    label: "Host Field Sup.",
+    tier: 2,
+    roleLabel: "Tier 2 · Host Field Supervisor",
     email: "james.otieno@techcorp.co.ug",
     schoolId: "SUP-TC-019",
     icon: UserCheck,
   },
   {
-    label: "Org Admin",
-    email: "admin@techcorp.co.ug",
-    schoolId: "ORG-TC-001",
-    icon: Building2,
+    label: "Uni Sup.",
+    tier: 3,
+    roleLabel: "Tier 3 · University Supervisor",
+    email: "joyce.chelanga@university.ac.ug",
+    schoolId: "MAK-SUP-003",
+    icon: BookOpen,
   },
   {
     label: "Uni Admin",
+    tier: 4,
+    roleLabel: "Tier 4 · University Dean & Institutional Admin",
     email: "dean@university.ac.ug",
     schoolId: "MAK-STF-004",
+    icon: Building2,
+  },
+  {
+    label: "System Admin",
+    tier: 5,
+    roleLabel: "Tier 5 · System Super Administrator",
+    email: "system@admin.com",
+    schoolId: "SYS-ADMIN-001",
     icon: ShieldCheck,
   },
 ];
@@ -80,12 +99,13 @@ export default function AuthPage() {
       const roleEmailMap: Record<string, string> = {
         student: "alice@university.ac.ug",
         supervisor: "james.otieno@techcorp.co.ug",
-        academic: "james.otieno@techcorp.co.ug",
+        academic: "joyce.chelanga@university.ac.ug",
         admin: "dean@university.ac.ug",
       };
+      const selectedEmail = selectedRole ? roleEmailMap[selectedRole] : undefined;
 
-      if (selectedRole && roleEmailMap[selectedRole] && !data.email) {
-        setData((prev) => ({ ...prev, email: roleEmailMap[selectedRole] }));
+      if (selectedEmail && !data.email) {
+        setData((prev) => ({ ...prev, email: selectedEmail }));
       }
     } catch {
       // ignore storage errors
@@ -124,7 +144,8 @@ export default function AuthPage() {
                     <Skeleton className="h-10 w-full rounded-lg" />
                     <Skeleton className="h-10 w-full rounded-lg" />
                   </div>
-                  <div className="grid grid-cols-4 gap-1.5 pt-2">
+                  <div className="grid grid-cols-3 gap-1.5 pt-2">
+                    <Skeleton className="h-14 w-full rounded-lg" />
                     <Skeleton className="h-14 w-full rounded-lg" />
                     <Skeleton className="h-14 w-full rounded-lg" />
                     <Skeleton className="h-14 w-full rounded-lg" />
@@ -365,7 +386,7 @@ export default function AuthPage() {
                         <p className="text-center text-[11px] font-medium text-muted-foreground">
                           Quick demo role credentials
                         </p>
-                        <div className="grid grid-cols-4 gap-1.5">
+                        <div className="grid grid-cols-3 gap-1.5">
                           {DEMO_ACCOUNTS.map((account) => {
                             const Icon = account.icon;
                             const isSelected = data.email === account.email;
@@ -374,7 +395,7 @@ export default function AuthPage() {
                                 key={account.email}
                                 type="button"
                                 onClick={() => fillDemoAccount(account)}
-                                title={`${account.label} (${account.email})`}
+                                title={`${account.roleLabel} (${account.email}) · School ID ${account.schoolId}`}
                                 className={`flex flex-col items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[11px] font-medium transition cursor-pointer ${
                                   isSelected
                                     ? "border-primary bg-primary/15 text-foreground font-semibold"
@@ -382,6 +403,7 @@ export default function AuthPage() {
                                 }`}
                               >
                                 <Icon className="size-3.5" />
+                                <span className="text-[9px] leading-none">Tier {account.tier}</span>
                                 <span className="truncate">{account.label}</span>
                               </button>
                             );
@@ -408,9 +430,7 @@ export default function AuthPage() {
                           className="h-10 font-mono"
                         />
                         <p className="text-[11px] text-muted-foreground">
-                          Demo IDs: <code className="text-foreground">22/U/10428/PS</code> (Student)
-                          · <code className="text-foreground">SUP-TC-019</code> (Supervisor) ·{" "}
-                          <code className="text-foreground">MAK-STF-004</code> (Admin)
+                          Demo School IDs are shown in each role button&apos;s tooltip.
                         </p>
                       </div>
 
@@ -469,7 +489,7 @@ export default function AuthPage() {
                     Accredited Digital Logbook & Dual Supervision
                   </p>
                   <p className="mt-0.5 text-xs text-white/80">
-                    Connecting Student Interns, Host Field Mentors, and University Faculty
+                    Connecting Student Interns, Host Field Supervisors, and University Faculty
                     Assessors.
                   </p>
                 </div>

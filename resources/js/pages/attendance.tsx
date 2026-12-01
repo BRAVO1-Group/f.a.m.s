@@ -154,7 +154,7 @@ export default function AttendancePage() {
               title="No Workplace Attendance Shifts Logged Yet"
               description={
                 props.canRecordAttendance
-                  ? "Click 'Check in' when you arrive at your host organization so your Field Mentor can verify your daily shift."
+                  ? "Click 'Check in' when you arrive at your host organization so your Host Field Supervisor can verify your daily shift."
                   : "Attendance records from students assigned to you will appear here."
               }
               {...(props.canRecordAttendance
@@ -211,7 +211,7 @@ export default function AttendancePage() {
           open={confirmClockIn}
           onOpenChange={setConfirmClockIn}
           title="Confirm Daily Workplace Check-In?"
-          description={`Are you sure you want to clock in for today's shift (${props.today})? Your arrival timestamp will be recorded for your Field Mentor's verification.`}
+          description={`Are you sure you want to clock in for today's shift (${props.today})? Your arrival timestamp will be recorded for your Host Field Supervisor's verification.`}
           confirmLabel="Yes, Check In Now"
           cancelLabel="No, Cancel"
           onConfirm={() => {

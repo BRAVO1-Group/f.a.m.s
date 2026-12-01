@@ -60,7 +60,7 @@ export type MockInternship = {
   id: string;
   student_id: string;
   organization_id: string;
-  supervisor_id: string; // Host Organization Supervisor (Industry Mentor)
+  supervisor_id: string; // Host Field Supervisor
   academic_supervisor_id?: string | undefined; // University Academic Supervisor (Faculty Assessor)
   position: string;
   department: string;
@@ -78,7 +78,7 @@ export type MockSupervisor = {
   full_name: string;
   email: string;
   phone: string;
-  type: SupervisorType; // "organization" (industry mentor) | "university" (academic supervisor)
+  type: SupervisorType; // "organization" (host field supervisor) | "university" (academic supervisor)
   organization_name?: string | undefined;
   university_name?: string | undefined;
   organization_id?: string | undefined;
@@ -166,13 +166,13 @@ export const SYSTEM_PERMISSIONS: MockPermission[] = [
   {
     id: "supervisors:create",
     label: "Create Supervisor Accounts",
-    description: "Register organization mentors and university academic supervisors",
+    description: "Register Host Field Supervisors and University Supervisors",
     category: "Supervisors & Placements",
   },
   {
     id: "supervisors:assign",
     label: "Assign Supervisors to Students",
-    description: "Pair students with dual mentors (industry host + university faculty)",
+    description: "Pair students with a Host Field Supervisor and a University Supervisor",
     category: "Supervisors & Placements",
   },
   // RBAC Governance & Access Control
@@ -313,19 +313,19 @@ export const DEMO_USERS: MockUser[] = [
     id: "supervisor-2",
     email: "jchelangat@university.ac.ke",
     full_name: "Dr. Joyce Chelangat",
-    role: "supervisor",
-    roles: ["supervisor"],
+    role: "university_supervisor",
+    roles: ["university_supervisor"],
     phone: "+254 711 889 900",
     institution: "University of Nairobi",
     course: "",
     student_number: "",
   },
   {
-    id: "org-admin-1",
+    id: "supervisor-3",
     email: "admin@techcorp.co.ke",
     full_name: "Fatuma Said",
-    role: "org_admin",
-    roles: ["org_admin"],
+    role: "supervisor",
+    roles: ["supervisor"],
     phone: "+254 733 987 654",
     institution: "",
     course: "",
@@ -336,7 +336,7 @@ export const DEMO_USERS: MockUser[] = [
     email: "dean@university.ac.ke",
     full_name: "Dr. Peter Kamau",
     role: "uni_admin",
-    roles: ["uni_admin", "system_admin"],
+    roles: ["uni_admin"],
     phone: "+254 701 234 567",
     institution: "University of Nairobi",
     course: "",
@@ -815,8 +815,8 @@ export const userRoles: { user_id: string; role: AppRole }[] = [
   { user_id: "student-3", role: "student" },
   { user_id: "student-4", role: "student" },
   { user_id: "supervisor-1", role: "supervisor" },
-  { user_id: "supervisor-2", role: "supervisor" },
-  { user_id: "org-admin-1", role: "org_admin" },
+  { user_id: "supervisor-2", role: "university_supervisor" },
+  { user_id: "supervisor-3", role: "supervisor" },
   { user_id: "uni-admin-1", role: "uni_admin" },
   { user_id: "uni-admin-1", role: "system_admin" },
 ];
@@ -942,7 +942,7 @@ export const evaluations: MockEvaluation[] = [
   },
 ];
 
-// ── Supervisors (Organization Mentors & University Supervisors) ──────────────
+// ── Supervisors (Host Field Supervisors & University Supervisors) ──────────────
 export const initialSupervisors: MockSupervisor[] = [
   {
     id: "sup-org-1",
@@ -953,7 +953,7 @@ export const initialSupervisors: MockSupervisor[] = [
     type: "organization",
     organization_name: "TechCorp Kenya Ltd",
     faculty_department: "Product Engineering",
-    title: "Senior Lead Architect & Industry Mentor",
+    title: "Senior Lead Architect & Host Field Supervisor",
     assigned_student_ids: ["student-1", "student-4"],
   },
   {
@@ -1083,7 +1083,7 @@ export function approveOrCorrectActivity(
           supervisor_feedback:
             feedback ||
             (status === "approved"
-              ? "Verified and signed off by Host Organization Mentor."
+              ? "Verified and signed off by Host Field Supervisor."
               : "Please revise this activity log with additional technical details."),
         }
       : a,

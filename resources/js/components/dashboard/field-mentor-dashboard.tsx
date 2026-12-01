@@ -144,7 +144,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
     weeklyComment: "",
   });
 
-  // Field Mentor Grading Form Modal State
+  // Host Field Supervisor Grading Form Modal State
   const [gradingOpen, setGradingOpen] = useState(false);
   const [gradingForm, setGradingForm] = useState({
     studentId: "student-1",
@@ -201,7 +201,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
     const commentText =
       (logComments[act.id] ?? "").trim() ||
       (status === "approved"
-        ? `Signed and verified by Field Mentor (${name}). Good technical execution and workplace discipline.`
+        ? `Signed and verified by Host Field Supervisor (${name}). Good technical execution and workplace discipline.`
         : "Please expand on the technical steps and attach verification output before sign-off.");
 
     approveOrCorrectActivity(act.id, status, userId, commentText);
@@ -260,7 +260,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
               weeklyReviewStatus: "Completed",
               lastWeeklySummary:
                 weeklyForm.weeklyComment.trim() ||
-                `Week ${weeklyForm.weekNumber} review completed and signed by Field Mentor.`,
+                `Week ${weeklyForm.weekNumber} review completed and signed by Host Field Supervisor.`,
             }
           : m,
       ),
@@ -324,7 +324,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
 
     setEvalList((prev) => [newEval, ...prev]);
     setGradingOpen(false);
-    toast.success("Field Mentor Grading Form Submitted", {
+    toast.success("Host Field Supervisor Grading Form Submitted", {
       description: `Recorded ${gradingForm.period} grade of ${letter} (${score}/5.0) for ${targetStudent?.name}.`,
     });
   }
@@ -335,7 +335,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-muted-foreground">
-            {company.name} · Field Mentor Workspace
+            {company.name} · Host Field Supervisor Workspace
           </p>
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {greeting}, {name}
@@ -388,7 +388,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
           label="Logbooks Awaiting Sign-Off"
           value={pendingActivities.length}
           unit="entries"
-          meta={`${signedActivities.length} signed with mentor comments`}
+          meta={`${signedActivities.length} signed with Host Field Supervisor comments`}
         />
         <KpiCard
           label="Today's Attendance Check"
@@ -490,28 +490,28 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
         <TabsList>
           <TabsTrigger value="logbooks" className="gap-2 text-xs">
             <MessageSquareText className="size-3.5" />
-            Logbook Sign-Off &amp; Mentor Comments ({pendingActivities.length})
+            Logbook Sign-Off &amp; Host Field Supervisor Comments ({pendingActivities.length})
           </TabsTrigger>
           <TabsTrigger value="grading" className="gap-2 text-xs">
             <Award className="size-3.5" />
-            Field Mentor Grading Forms ({evalList.length})
+            Host Field Supervisor Grading Forms ({evalList.length})
           </TabsTrigger>
           <TabsTrigger value="reports" className="gap-2 text-xs">
             <FileBarChart className="size-3.5" />
-            Mentor Report &amp; Stats
+            Host Field Supervisor Report &amp; Stats
           </TabsTrigger>
         </TabsList>
 
-        {/* TAB 1: Logbook Sign-Off & Field Mentor Comments */}
+        {/* TAB 1: Logbook Sign-Off & Host Field Supervisor Comments */}
         <TabsContent value="logbooks">
           <Card className="rounded-xl border border-border/60">
             <CardHeader className="flex flex-col items-start justify-between gap-3 p-5 pb-3 sm:flex-row sm:items-center">
               <div>
                 <CardTitle className="text-base font-semibold">
-                  Student Logbook Entries &amp; Mentor Comments
+                  Student Logbook Entries &amp; Host Field Supervisor Comments
                 </CardTitle>
                 <CardDescription>
-                  Add your field mentor comments and sign off on submitted daily logbooks
+                  Add your host field supervisor comments and sign off on submitted daily logbooks
                 </CardDescription>
               </div>
               <Button asChild size="sm" variant="outline" className="h-8 text-xs font-medium">
@@ -524,7 +524,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
                 <EmptyState
                   icon={CheckCircle2}
                   title="All Submitted Logbooks Signed Off"
-                  description="There are no pending student logbook entries awaiting your field mentor comment or signature right now."
+                  description="There are no pending student logbook entries awaiting your host field supervisor comment or signature right now."
                 />
               ) : (
                 pendingActivities.map((act) => {
@@ -562,7 +562,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
                           onChange={(e) =>
                             setLogComments((prev) => ({ ...prev, [act.id]: e.target.value }))
                           }
-                          placeholder={`Add field mentor comment for ${student?.name ?? "student"}...`}
+                          placeholder={`Add host field supervisor comment for ${student?.name ?? "student"}...`}
                           className="h-8 text-xs flex-1"
                         />
                         <div className="flex items-center gap-2 shrink-0">
@@ -572,7 +572,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
                               if (!(logComments[act.id] ?? "").trim()) {
                                 toast.warning("Empty Form Warning", {
                                   description:
-                                    "Please write a Field Mentor comment before signing off on this logbook entry.",
+                                    "Please write a Host Field Supervisor comment before signing off on this logbook entry.",
                                 });
                                 return;
                               }
@@ -632,7 +632,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
                           </div>
                           <p className="text-[11px] text-muted-foreground">
                             {student?.name} ({act.activity_date}) ·{" "}
-                            {act.supervisor_comment || act.supervisor_feedback || "Approved & Signed by Field Mentor"}
+                            {act.supervisor_comment || act.supervisor_feedback || "Approved & Signed by Host Field Supervisor"}
                           </p>
                         </div>
                       );
@@ -644,13 +644,13 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
           </Card>
         </TabsContent>
 
-        {/* TAB 2: Field Mentor Grading Forms */}
+        {/* TAB 2: Host Field Supervisor Grading Forms */}
         <TabsContent value="grading">
           <Card className="rounded-xl border border-border/60">
             <CardHeader className="flex flex-col items-start justify-between gap-3 p-5 pb-3 sm:flex-row sm:items-center">
               <div>
                 <CardTitle className="text-base font-semibold">
-                  Submitted Field Mentor Grading Forms
+                  Submitted Host Field Supervisor Grading Forms
                 </CardTitle>
                 <CardDescription>
                   Workplace evaluations covering technical skill, organization conduct, attendance,
@@ -703,13 +703,13 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
           </Card>
         </TabsContent>
 
-        {/* TAB 3: Field Mentor Supervision Report & Stats */}
+        {/* TAB 3: Host Field Supervisor Supervision Report & Stats */}
         <TabsContent value="reports">
           <Card className="rounded-xl border border-border/60">
             <CardHeader className="flex flex-col items-start justify-between gap-3 p-5 pb-3 sm:flex-row sm:items-center">
               <div>
                 <CardTitle className="text-base font-semibold">
-                  Field Mentor Supervision Report &amp; Live Statistics
+                  Host Field Supervisor Supervision Report &amp; Live Statistics
                 </CardTitle>
                 <CardDescription>
                   Summary of your logbook sign-off rate, attendance verification, and student grading metrics at {company.name}
@@ -748,7 +748,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
                     {pendingActivities.length}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    Awaiting mentor sign-off
+                    Awaiting Host Field Supervisor sign-off
                   </p>
                 </div>
 
@@ -773,7 +773,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
                     {evalList.length}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    Certified field mentor evaluations
+                    Certified host field supervisor evaluations
                   </p>
                 </div>
               </div>
@@ -896,7 +896,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
             </div>
 
             <div className="space-y-1.5">
-              <Label>Weekly Review Summary &amp; Mentor Guidance</Label>
+              <Label>Weekly Review Summary &amp; Host Field Supervisor Guidance</Label>
               <Textarea
                 rows={3}
                 value={weeklyForm.weeklyComment}
@@ -915,11 +915,11 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
         </DialogContent>
       </Dialog>
 
-      {/* ── DIALOG 2: Field Mentor Grading Form Modal ── */}
+      {/* ── DIALOG 2: Host Field Supervisor Grading Form Modal ── */}
       <Dialog open={gradingOpen} onOpenChange={setGradingOpen}>
         <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Field Mentor Student Grading Form</DialogTitle>
+            <DialogTitle>Host Field Supervisor Student Grading Form</DialogTitle>
             <DialogDescription>
               Grade your assigned intern&apos;s technical proficiency, workplace conduct at the
               organization, attendance, and key strengths.
@@ -1072,7 +1072,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
             </div>
 
             <div className="space-y-1.5">
-              <Label>Field Mentor Final Remarks &amp; Logbook Endorsement</Label>
+              <Label>Host Field Supervisor Final Remarks &amp; Logbook Endorsement</Label>
               <Textarea
                 rows={2}
                 value={gradingForm.mentorComments}
@@ -1085,7 +1085,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
               <Button type="button" variant="outline" onClick={() => setGradingOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Submit Field Mentor Grade</Button>
+              <Button type="submit">Submit Host Field Supervisor Grade</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -1107,7 +1107,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
                 pendingDecision.status === "approved"
                   ? "officially sign off on"
                   : "request revisions for"
-              } "${pendingDecision.act.title}" with your field mentor comments?`
+              } "${pendingDecision.act.title}" with your host field supervisor comments?`
             : ""
         }
         confirmLabel={

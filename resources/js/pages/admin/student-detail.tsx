@@ -282,8 +282,8 @@ export default function StudentDetailPage() {
     }));
     setConfirmVerifyShift(false);
     recordAuditEvent({
-      actor: currentUserName || "Field Mentor",
-      actorRole: "Field Mentor",
+      actor: currentUserName || "Host Field Supervisor",
+      actorRole: "Host Field Supervisor",
       action: "Verified Daily Workplace Attendance Shift",
       target: `${student.name} · ${student.todayCheckIn} – ${student.todayCheckOut}`,
       category: "attendance",
@@ -297,7 +297,7 @@ export default function StudentDetailPage() {
     if (!commentText) {
       const msg =
         status === "approved"
-          ? `Please write your Field Mentor comment before approving "${act.title}".`
+          ? `Please write your Host Field Supervisor comment before approving "${act.title}".`
           : `Please enter revision instructions so ${student.name} knows what to update on "${act.title}".`;
       setLogWarnings((prev) => ({ ...prev, [act.id]: msg }));
       toast.warning("Empty Form Warning", { description: msg });
@@ -336,8 +336,8 @@ export default function StudentDetailPage() {
     setPendingDecision(null);
 
     recordAuditEvent({
-      actor: currentUserName || "Field Mentor",
-      actorRole: "Field Mentor",
+      actor: currentUserName || "Host Field Supervisor",
+      actorRole: "Host Field Supervisor",
       action:
         status === "approved"
           ? "Signed & Approved Student Logbook Entry"
@@ -409,9 +409,9 @@ export default function StudentDetailPage() {
     setConfirmGradeOpen(false);
 
     recordAuditEvent({
-      actor: currentUserName || "Field Mentor",
-      actorRole: "Field Mentor",
-      action: `Submitted ${gradingForm.period} Field Mentor Grading Form`,
+      actor: currentUserName || "Host Field Supervisor",
+      actorRole: "Host Field Supervisor",
+      action: `Submitted ${gradingForm.period} Host Field Supervisor Grading Form`,
       target: `${student.name} · Grade: ${letter} (${score}/5.0)`,
       category: "supervision",
       scopes: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
@@ -525,7 +525,7 @@ export default function StudentDetailPage() {
                 <span className="font-semibold text-foreground">{student.institution}</span>
               </div>
               <div>
-                <span className="text-muted-foreground block">Academic Assessor</span>
+                <span className="text-muted-foreground block">University Supervisor</span>
                 <span className="font-semibold text-foreground">{student.academicSupervisor}</span>
               </div>
             </div>
@@ -533,7 +533,7 @@ export default function StudentDetailPage() {
         </CardContent>
       </Card>
 
-      {/* ── SECTION 2: Student Logbook Entries & Field Mentor Comments (Spacious, Clear Approved vs Pending State) ── */}
+      {/* ── SECTION 2: Student Logbook Entries & Host Field Supervisor Comments (Spacious, Clear Approved vs Pending State) ── */}
       <Card className="rounded-xl border border-border/60 bg-card">
         <CardHeader className="p-6 pb-4 border-b border-border/50 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -543,7 +543,7 @@ export default function StudentDetailPage() {
                 {student.name}&apos;s Logbook Submissions
               </CardTitle>
               <CardDescription className="mt-0.5">
-                View {student.name}&apos;s signed and approved logbook submissions alongside pending entries awaiting your Field Mentor comment
+                View {student.name}&apos;s signed and approved logbook submissions alongside pending entries awaiting your Host Field Supervisor comment
               </CardDescription>
             </div>
             <Badge variant="outline" className="w-fit font-mono text-xs">
@@ -601,7 +601,7 @@ export default function StudentDetailPage() {
               const recordedComment =
                 act.supervisor_feedback ||
                 act.supervisor_comment ||
-                `Verified and signed off by Field Mentor (${currentUserName || student.mentor}).`;
+                `Verified and signed off by Host Field Supervisor (${currentUserName || student.mentor}).`;
               const warningMsg = logWarnings[act.id];
 
               return (
@@ -720,7 +720,7 @@ export default function StudentDetailPage() {
                             <div className="space-y-1">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="text-xs font-bold text-foreground">
-                                  APPROVED — Officially Signed Off by Field Mentor
+                                  APPROVED — Officially Signed Off by Host Field Supervisor
                                 </span>
                                 {act.reviewed_at && (
                                   <span className="font-mono text-[11px] text-muted-foreground">
@@ -760,7 +760,7 @@ export default function StudentDetailPage() {
                               className="text-xs font-semibold text-foreground flex items-center gap-1.5"
                             >
                               <MessageSquareText className="size-3.5 text-muted-foreground" />
-                              Field Mentor Comment &amp; Evaluation Note *
+                              Host Field Supervisor Comment &amp; Evaluation Note *
                             </Label>
                             <span className="text-[11px] text-muted-foreground">
                               Required to sign off or request revision
@@ -851,12 +851,12 @@ export default function StudentDetailPage() {
         </CardContent>
       </Card>
 
-      {/* ── SECTION 3: Field Mentor Student Grading Form ── */}
+      {/* ── SECTION 3: Host Field Supervisor Student Grading Form ── */}
       <Card className="rounded-xl border border-border/60 bg-card">
         <CardHeader className="p-6 pb-3">
           <CardTitle className="flex items-center gap-2 text-base font-semibold">
             <Award className="size-4 text-muted-foreground" />
-            Field Mentor Grading Form for {student.name}
+            Host Field Supervisor Grading Form for {student.name}
           </CardTitle>
           <CardDescription>
             Evaluate technical competence, organization conduct, attendance, and problem solving
@@ -975,7 +975,7 @@ export default function StudentDetailPage() {
           )}
 
           <div className="space-y-2">
-            <Label className="text-xs">Official Field Mentor Grading Remarks *</Label>
+            <Label className="text-xs">Official Host Field Supervisor Grading Remarks *</Label>
             <Textarea
               rows={2}
               value={gradingForm.mentorComments}
@@ -983,7 +983,7 @@ export default function StudentDetailPage() {
                 setGradingForm({ ...gradingForm, mentorComments: e.target.value });
                 if (gradeWarning && e.target.value.trim()) setGradeWarning(null);
               }}
-              placeholder="Write official Field Mentor grading remarks & recommendation (required)..."
+              placeholder="Write official Host Field Supervisor grading remarks & recommendation (required)..."
               className={`text-xs resize-none ${
                 gradeWarning ? "border-amber-500 focus-visible:ring-amber-500" : ""
               }`}
@@ -997,7 +997,7 @@ export default function StudentDetailPage() {
               onClick={() => {
                 if (!gradingForm.mentorComments.trim()) {
                   const msg =
-                    "Please write your Field Mentor grading remarks before submitting the grade.";
+                    "Please write your Host Field Supervisor grading remarks before submitting the grade.";
                   setGradeWarning(msg);
                   toast.warning("Empty Form Warning", {
                     description: msg,
@@ -1077,7 +1077,7 @@ export default function StudentDetailPage() {
       <ConfirmDialog
         open={confirmGradeOpen}
         onOpenChange={setConfirmGradeOpen}
-        title="Submit Official Field Mentor Grade?"
+        title="Submit Official Host Field Supervisor Grade?"
         description={`Are you sure you want to record and sign this ${gradingForm.period} grading form for ${student.name}?`}
         confirmLabel="Yes, Sign & Submit Grade"
         cancelLabel="No, Review Scores"

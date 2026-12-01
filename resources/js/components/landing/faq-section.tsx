@@ -17,7 +17,7 @@ const FAQS = [
     id: "item-2",
     question: "Do host company supervisors have to install special software or register accounts?",
     answer:
-      "No. Host organization field mentors receive secure, one-click magic link digests sent directly to their work email or phone. They can review weekly intern activity, submit feedback, and digitally sign off in under 60 seconds from any desktop or mobile browser.",
+      "No. Host Field Supervisors receive secure, one-click magic link digests sent directly to their work email or phone. They can review weekly intern activity, submit feedback, and digitally sign off in under 60 seconds from any desktop or mobile browser.",
   },
   {
     id: "item-3",
@@ -36,7 +36,7 @@ const FAQS = [
     id: "item-5",
     question: "How does the platform support final academic defense clearance?",
     answer:
-      "At the conclusion of the attachment period, students generate an accredited Defense Dossier with a single click. The document aggregates all daily logs, attendance percentages, mentor evaluation rubrics, and faculty assessor remarks into a standardized submission package ready for grading panels.",
+      "At the conclusion of the attachment period, students generate an accredited Defense Dossier with a single click. The document aggregates all daily logs, attendance percentages, Host Field Supervisor evaluation rubrics, and faculty assessor remarks into a standardized submission package ready for grading panels.",
   },
   {
     id: "item-6",
@@ -61,7 +61,7 @@ export function FaqSection() {
             Frequently Asked Questions
           </h2>
           <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
-            Everything universities, industry mentors, and students need to know.
+            Everything universities, host field supervisors, and students need to know.
           </p>
         </div>
 

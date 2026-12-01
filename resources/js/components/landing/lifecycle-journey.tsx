@@ -17,7 +17,7 @@ const STAGES = [
     title: "Placement & Supervisor Pairing",
     tag: "Pre-Attachment",
     description:
-      "Student uploads placement letter. Host organization mentors receive automated zero-friction invitation links with no software installation required.",
+      "Student uploads placement letter. Host host field supervisors receive automated zero-friction invitation links with no software installation required.",
     deliverables: [
       "Tripartite Attachment Agreement",
       "Pre-provisioned supervisor credentials",
@@ -43,7 +43,7 @@ const STAGES = [
     title: "Dual-Track Assessment & Visitations",
     tag: "Midterm Evaluation",
     description:
-      "Field mentors sign off on weekly achievements. Visiting university faculty assessors conduct evaluations directly within the standardized rubric.",
+      "Host Field Supervisors sign off on weekly achievements. Visiting university faculty assessors conduct evaluations directly within the standardized rubric.",
     deliverables: [
       "Weekly supervisor feedback loops",
       "On-site visitation scoring rubric",

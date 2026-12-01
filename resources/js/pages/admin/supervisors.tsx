@@ -67,7 +67,7 @@ export default function SupervisorsPage() {
         email: s.user?.email ?? "",
         phone: s.phone ?? "+256 700 000 000",
         type: s.type === "university" ? "university" : "organization",
-        title: s.job_title ?? "Workplace Field Mentor",
+        title: s.job_title ?? "Host Field Supervisor",
         organization_name: s.organization?.name,
         university_name: s.university?.name,
         organization_id: s.organization_id ? String(s.organization_id) : undefined,
@@ -94,7 +94,7 @@ export default function SupervisorsPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [title, setTitle] = useState("Senior Lead Architect & Field Mentor");
+  const [title, setTitle] = useState("Senior Lead Architect & Host Field Supervisor");
   const [orgOrUni, setOrgOrUni] = useState(props.organizations?.[0]?.name ?? "");
   const [deptOrFaculty, setDeptOrFaculty] = useState("Product Engineering");
 
@@ -106,7 +106,7 @@ export default function SupervisorsPage() {
         email: s.user?.email ?? "",
         phone: s.phone ?? "+256 700 000 000",
         type: s.type === "university" ? "university" : "organization",
-        title: s.job_title ?? "Workplace Field Mentor",
+        title: s.job_title ?? "Host Field Supervisor",
         organization_name: s.organization?.name,
         university_name: s.university?.name,
         organization_id: s.organization_id ? String(s.organization_id) : undefined,
@@ -243,7 +243,7 @@ export default function SupervisorsPage() {
     setFullName("");
     setEmail("");
     setPhone("");
-    setTitle("Senior Lead Architect & Field Mentor");
+    setTitle("Senior Lead Architect & Host Field Supervisor");
   };
 
   const filtered = supervisorsList.filter((s) => {
@@ -284,7 +284,7 @@ export default function SupervisorsPage() {
           onClick={() => {
             setEditingSupervisorId(null);
             setSupervisorType("organization");
-            setTitle("Field Mentor");
+            setTitle("Host Field Supervisor");
             setOrgOrUni(props.organizations?.[0]?.name ?? "");
             setCreateOpen(true);
           }}
@@ -299,8 +299,8 @@ export default function SupervisorsPage() {
       {/* ── Summary Metrics ── */}
       <div className="grid gap-4 sm:grid-cols-3">
         <KpiCard label="Total Supervisors" value={supervisorsList.length} />
-        <KpiCard label="Host Org Mentors" value={orgCount} />
-        <KpiCard label="University Academic Assessors" value={uniCount} />
+        <KpiCard label="Host Field Supervisors" value={orgCount} />
+        <KpiCard label="University Supervisors" value={uniCount} />
       </div>
 
       {/* ── Search & Filter Controls ── */}
@@ -461,7 +461,7 @@ export default function SupervisorsPage() {
               onAction={() => {
                 setEditingSupervisorId(null);
                 setSupervisorType("organization");
-                setTitle("Field Mentor");
+                setTitle("Host Field Supervisor");
                 setOrgOrUni(props.organizations?.[0]?.name ?? "");
                 setCreateOpen(true);
               }}
@@ -521,8 +521,7 @@ export default function SupervisorsPage() {
               University-Dispatched Supervisor Credentials
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed">
-              Pre-provisioned corporate logins issued by University of Nairobi to the employer field
-              mentor.
+              Pre-provisioned host organization logins issued by the University of Nairobi.
             </DialogDescription>
           </DialogHeader>
 
@@ -530,7 +529,7 @@ export default function SupervisorsPage() {
             <div className="space-y-3.5 py-2 text-xs">
               <div className="rounded-lg bg-muted/50 p-3 space-y-1.5 border border-border/60">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-muted-foreground">Field Supervisor:</span>
+                  <span className="text-muted-foreground">Host Field Supervisor:</span>
                   <span className="font-bold text-foreground">
                     {selectedSupervisorCreds.full_name}
                   </span>
@@ -578,7 +577,7 @@ export default function SupervisorsPage() {
               <div className="p-3 rounded-lg border border-primary/20 bg-primary/5 text-[11px] text-muted-foreground leading-relaxed flex items-start gap-2">
                 <Lock className="size-4 text-primary shrink-0 mt-0.5" />
                 <span>
-                  <strong>Student-Bound Access:</strong> When this mentor logs in, their dashboard
+                  <strong>Student-Bound Access:</strong> When this supervisor logs in, their dashboard
                   and review queue are strictly scoped to their assigned student interns (
                   <strong>
                     {selectedSupervisorCreds.assigned_student_ids.length > 0
@@ -596,7 +595,7 @@ export default function SupervisorsPage() {
                   onClick={() => {
                     const otpLink = `${window.location.origin}/mentor-onboard?student=Alice+Wanjiku&reg=CS/2021/0042&company=${encodeURIComponent(selectedSupervisorCreds.organization_name || "TechCorp Solutions")}&mentor=${encodeURIComponent(selectedSupervisorCreds.full_name)}&email=${encodeURIComponent(selectedSupervisorCreds.email)}&otp=OTP-849201`;
                     navigator.clipboard?.writeText(otpLink);
-                    toast.success("Special Field Mentor OTP Onboarding Link copied!");
+                    toast.success("Special Host Field Supervisor OTP Onboarding Link copied!");
                   }}
                   className="flex-1 text-xs font-semibold"
                 >
@@ -607,7 +606,7 @@ export default function SupervisorsPage() {
                   <Link
                     href={`/mentor-onboard?student=Alice+Wanjiku&reg=CS/2021/0042&company=${encodeURIComponent(selectedSupervisorCreds.organization_name || "TechCorp Solutions")}&mentor=${encodeURIComponent(selectedSupervisorCreds.full_name)}&email=${encodeURIComponent(selectedSupervisorCreds.email)}&otp=OTP-849201`}
                   >
-                    <span>Open Mentor OTP Link</span>
+                    <span>Open Host Field Supervisor OTP Link</span>
                     <ExternalLink className="ml-1.5 size-3.5" />
                   </Link>
                 </Button>
@@ -641,7 +640,7 @@ export default function SupervisorsPage() {
                 onValueChange={(value: SupervisorType) => {
                   setSupervisorType(value);
                   setOrgOrUni("");
-                  setTitle(value === "university" ? "University Supervisor" : "Field Mentor");
+                  setTitle(value === "university" ? "University Supervisor" : "Host Field Supervisor");
                 }}
               >
                 <SelectTrigger className="h-9 text-xs">
@@ -692,7 +691,7 @@ export default function SupervisorsPage() {
                 <Label className="text-xs font-semibold">Official Email *</Label>
                 <Input
                   type="email"
-                  placeholder="mentor@company.com"
+                  placeholder="supervisor@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -713,7 +712,7 @@ export default function SupervisorsPage() {
             <div className="space-y-1">
               <Label className="text-xs font-semibold">Job Title *</Label>
               <Input
-                placeholder={supervisorType === "university" ? "e.g. Academic Supervisor" : "e.g. Field Mentor"}
+                placeholder={supervisorType === "university" ? "e.g. Academic Supervisor" : "e.g. Host Field Supervisor"}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required

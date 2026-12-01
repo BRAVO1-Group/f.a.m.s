@@ -269,7 +269,7 @@ export default function AssignmentsPage() {
       <div className="flex flex-col gap-4 border-b border-border/50 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            Dual Mentorship
+            Dual Supervision
           </p>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
             Supervisor &amp; Organization Pairing
@@ -297,7 +297,7 @@ export default function AssignmentsPage() {
           label="Dual-Supervised Rate"
           value={`${universityCohort.length ? Math.round((dualAssignedCount / universityCohort.length) * 100) : 0}%`}
         />
-        <KpiCard label="Missing Academic Assessor" value={missingAcademicCount} />
+        <KpiCard label="Missing University Supervisor" value={missingAcademicCount} />
         <KpiCard label="Available Supervisors" value={supervisorsList.length} />
       </div>
 
@@ -308,7 +308,7 @@ export default function AssignmentsPage() {
             <CardTitle className="text-base font-semibold">
               Candidate Supervisor Allocation Matrix
             </CardTitle>
-            <InfoTooltip text="Assigning a host organization pairs the company's designated Field Supervisor and issues a pre-provisioned university login tied to that candidate" />
+            <InfoTooltip text="Assigning a host organization pairs the designated Host Field Supervisor and issues a pre-provisioned university login tied to that candidate" />
           </div>
         </CardHeader>
         <CardContent>
@@ -317,7 +317,7 @@ export default function AssignmentsPage() {
               <TableRow>
                 <TableHead>Candidate</TableHead>
                 <TableHead>Host Organization</TableHead>
-                <TableHead>Organization Field Supervisor</TableHead>
+                <TableHead>Host Field Supervisor</TableHead>
                 <TableHead>University Supervisor</TableHead>
                 <TableHead>Supervision Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -405,7 +405,7 @@ export default function AssignmentsPage() {
                           onClick={() => openAssignModal(student.placementId ?? student.studentId)}
                           className="text-xs h-7.5"
                         >
-                          Pair Mentors →
+                          Pair Supervisors →
                         </Button>
                       </div>
                     </TableCell>
@@ -426,7 +426,7 @@ export default function AssignmentsPage() {
               Assign Organization & Dual Supervisors
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed">
-              Assigning a host organization pairs the company's designated Field Supervisor and
+              Assigning a host organization pairs the designated Host Field Supervisor and
               issues a pre-provisioned university login tied strictly to this student.
             </DialogDescription>
           </DialogHeader>
@@ -468,18 +468,18 @@ export default function AssignmentsPage() {
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-semibold">
-                  Host Organization & Field Supervisor *
+                  Host Organization & Host Field Supervisor *
                 </Label>
                 <Badge
                   variant="outline"
                   className="text-[9px] border-amber-300 text-amber-700 bg-amber-50"
                 >
-                  Field Supervisor
+                  Host Field Supervisor
                 </Badge>
               </div>
               <Select value={orgSupervisorId} onValueChange={setOrgSupervisorId}>
                 <SelectTrigger className="h-9 text-xs">
-                  <SelectValue placeholder="Select Host Organization & Field Supervisor" />
+                  <SelectValue placeholder="Select Host Organization & Host Field Supervisor" />
                 </SelectTrigger>
                 <SelectContent>
                   {orgSupervisors.map((sup) => (
@@ -490,7 +490,7 @@ export default function AssignmentsPage() {
                 </SelectContent>
               </Select>
               <p className="text-[11px] text-muted-foreground pt-0.5">
-              The field supervisor must belong to this placement&apos;s host organization.
+                The Host Field Supervisor must belong to this placement&apos;s host organization.
               </p>
             </div>
 

@@ -23,7 +23,7 @@ export function LandingFooter() {
             </Link>
 
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-sm">
-              The accredited digital platform uniting students, host workplace mentors, and
+              The accredited digital platform uniting students, host field supervisors, and
               university faculty assessors into a single tamper-proof workflow.
             </p>
 

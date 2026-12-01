@@ -36,8 +36,8 @@ export function BentoGrid() {
             Engineered to replace paper logbooks forever.
           </h2>
           <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
-            Every feature is purpose-built to solve real-world friction between interns, company
-            mentors, and university defense boards.
+            Every feature is purpose-built to solve real-world friction between interns, Host Field
+            Supervisors, and university defense boards.
           </p>
         </div>
 
@@ -74,7 +74,7 @@ export function BentoGrid() {
                   ENTRY #042 • Thursday, Week 8
                 </span>
                 <span className="flex items-center gap-1 text-lime-600 dark:text-lime-400 font-medium">
-                  <CheckCircle2 className="size-3.5" /> Mentor Verified
+                  <CheckCircle2 className="size-3.5" /> Host Field Supervisor Verified
                 </span>
               </div>
               <p className="text-xs text-foreground/90 font-medium leading-relaxed">
@@ -158,7 +158,7 @@ export function BentoGrid() {
                 Dual-Track Supervision
               </h3>
               <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                Connects on-site industry mentors and visiting university faculty into a concurrent
+                Connects on-site host field supervisors and visiting university faculty into a concurrent
                 review loop with distinct permissions.
               </p>
             </div>
@@ -167,7 +167,7 @@ export function BentoGrid() {
               <div className="rounded-xl border border-border/60 bg-background/80 p-3 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <span className="size-2 rounded-full bg-lime-500" />
-                  <span className="font-medium text-foreground">Industry Mentor</span>
+                  <span className="font-medium text-foreground">Host Field Supervisor</span>
                 </div>
                 <span className="text-muted-foreground">Weekly Technical Sign-Off</span>
               </div>
@@ -255,7 +255,7 @@ export function BentoGrid() {
               </div>
               <div className="rounded-xl border border-border/60 bg-background/80 p-3.5 space-y-1">
                 <span className="text-[11px] text-muted-foreground font-medium">
-                  Delayed Mentor Sign-offs
+                  Delayed Supervisor Sign-offs
                 </span>
                 <p className="text-xl font-bold text-foreground">2 Flagged</p>
                 <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">

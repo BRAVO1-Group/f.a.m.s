@@ -117,7 +117,7 @@ export function FieldSupervisorView({ focusedCard, approved, onApprove }: FieldS
 
             <div className="mt-3 space-y-1">
               <label className="text-[11px] font-bold text-zinc-900 flex items-center gap-1">
-                <span></span> Mentor Guidance / Engineering Sign-Off Note
+                <span></span> Host Field Supervisor Guidance / Engineering Sign-Off Note
               </label>
               <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-2.5 text-xs text-zinc-900 min-h-[48px]">
                 <span>
@@ -174,7 +174,7 @@ export function FieldSupervisorView({ focusedCard, approved, onApprove }: FieldS
           </div>
 
           <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-[10px] font-mono space-y-1">
-            <div className="font-bold text-amber-900">TIER 2 HOST ORG PERMISSIONS:</div>
+            <div className="font-bold text-amber-900">TIER 2 HOST FIELD SUPERVISOR PERMISSIONS:</div>
             <div className="text-lime-600 font-bold">logs:approve (Sign off logs)</div>
             <div className="text-lime-600 font-bold">attendance:audit (Verify hours)</div>
             <div className="text-rose-500">supervisors:assign (Uni Admin only)</div>

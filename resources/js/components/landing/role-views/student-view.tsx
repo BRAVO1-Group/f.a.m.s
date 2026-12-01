@@ -107,7 +107,7 @@ export function StudentRoleView({
           <div className="mt-1.5 space-y-1 text-[10px] font-mono">
             <div className="text-lime-600 font-bold">logs:create</div>
             <div className="text-lime-600 font-bold">attendance:record</div>
-            <div className="text-rose-500">logs:approve (Mentor)</div>
+            <div className="text-rose-500">logs:approve (Host Field Supervisor)</div>
           </div>
         </div>
       </div>

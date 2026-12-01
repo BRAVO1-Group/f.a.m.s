@@ -30,7 +30,7 @@ const METRICS = [
   {
     value: "100%",
     label: "Audit Trail Integrity",
-    sub: "Dual host-mentor & faculty signatures",
+    sub: "Dual host-supervisor & faculty signatures",
   },
 ];
 

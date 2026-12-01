@@ -264,7 +264,7 @@ export default function LogbookPage() {
           description={
             search
               ? "Try adjusting your search keywords or clear the filter to view all entries."
-              : "Record your daily workplace tasks, technical tools, and skills learned, then submit them for your Field Mentor's comment and sign-off."
+              : "Record your daily workplace tasks, technical tools, and skills learned, then submit them for your Host Field Supervisor's comment and sign-off."
           }
           actionLabel="Create First Logbook Entry"
           onAction={() => {
@@ -320,11 +320,11 @@ export default function LogbookPage() {
                       <span className="font-bold flex items-center gap-1.5 text-foreground">
                         <CheckCircle2 className="size-3.5 text-[#589E10] dark:text-[#9CE840]" />
                         {a.status === "approved"
-                          ? "APPROVED — Verified & Signed Off by Field Mentor"
-                          : "Field Mentor Revision Note"}
+                          ? "APPROVED — Verified & Signed Off by Host Field Supervisor"
+                          : "Host Field Supervisor Revision Note"}
                       </span>
                       <p className="text-muted-foreground">
-                        {a.supervisor_feedback || "Approved and signed off by Field Mentor."}
+                        {a.supervisor_feedback || "Approved and signed off by Host Field Supervisor."}
                       </p>
                     </div>
                   ) : null}
@@ -502,8 +502,8 @@ export default function LogbookPage() {
         onOpenChange={(v) => {
           if (!v) setPendingSubmitId(null);
         }}
-        title="Submit Logbook Entry to Field Mentor?"
-        description="Are you sure you want to submit this logbook entry for your Field Mentor's review, comment, and official sign-off?"
+        title="Submit Logbook Entry to Host Field Supervisor?"
+        description="Are you sure you want to submit this logbook entry for your Host Field Supervisor's review, comment, and official sign-off?"
         confirmLabel="Yes, Submit Entry"
         cancelLabel="No, Keep Editing"
         onConfirm={() => {

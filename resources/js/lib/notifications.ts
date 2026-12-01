@@ -99,13 +99,13 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
       const studentName = getStudentName(intern.student_id);
       items.push({
         id: `missing-academic-${intern.student_id}`,
-        title: "Missing Academic Assessor",
-        description: `${studentName} has no assigned University Academic Supervisor for defense clearance.`,
+        title: "Missing University Supervisor",
+        description: `${studentName} has no assigned University Supervisor for defense clearance.`,
         severity: "critical",
         category: "Supervisor Pairing",
         timestamp: "Action required",
         href: "/assignments",
-        actionLabel: "Assign Assessor",
+        actionLabel: "Assign Supervisor",
       });
     });
 
@@ -114,13 +114,13 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
       const studentName = getStudentName(intern.student_id);
       items.push({
         id: `missing-org-${intern.student_id}`,
-        title: "Missing Host Org Mentor",
-        description: `${studentName} still needs a designated host organization field mentor.`,
+        title: "Missing Host Field Supervisor",
+        description: `${studentName} still needs a designated host field supervisor.`,
         severity: "warning",
         category: "Supervisor Pairing",
         timestamp: "Action required",
         href: "/assignments",
-        actionLabel: "Pair Mentor",
+        actionLabel: "Pair Supervisor",
       });
     });
 
@@ -194,7 +194,7 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
     items.push({
       id: "supervisor-evaluation-reminder",
       title: "Mid-Term Evaluation Window",
-      description: "Ensure competency scores and mentor remarks are finalized for assigned interns.",
+      description: "Ensure competency scores and Host Field Supervisor remarks are finalized for assigned interns.",
       severity: "info",
       category: "Evaluations",
       timestamp: "Upcoming",
@@ -226,7 +226,7 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
       items.push({
         id: `student-pending-review-${submitted.length}`,
         title: `${submitted.length} ${submitted.length === 1 ? "Entry" : "Entries"} Awaiting Approval`,
-        description: "Your recent logbook submissions are in your mentor's review queue.",
+        description: "Your recent logbook submissions are in your Host Field Supervisor's review queue.",
         severity: "info",
         category: "Logbook",
         timestamp: "In review",

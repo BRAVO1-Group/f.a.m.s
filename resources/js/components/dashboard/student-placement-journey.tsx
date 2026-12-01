@@ -97,7 +97,7 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
   const [uploadedFile, setUploadedFile] = useState(journey.confirmationLetterFileName);
   const [confirmUploadDialog, setConfirmUploadDialog] = useState(false);
 
-  // Stage 4: Submit field mentor details & dispatch OTP onboarding link
+  // Stage 4: Submit host field supervisor details & dispatch OTP onboarding link
   const [mentorForm, setMentorForm] = useState({
     name: journey.fieldMentorName,
     title: journey.fieldMentorTitle,
@@ -196,7 +196,7 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
       );
     }
     toast.success("Company Acceptance Letter Uploaded & Confirmed", {
-      description: `Proceed to Step 4 to submit your Field Mentor's details at ${selectedAcceptedCompany}.`,
+      description: `Proceed to Step 4 to submit your Host Field Supervisor's details at ${selectedAcceptedCompany}.`,
     });
   }
 
@@ -216,10 +216,10 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
     if (isAppOffline()) {
       enqueueOfflineAction(
         "mentor_otp_dispatch",
-        `Queued Field Mentor OTP invite for ${mentorForm.email}`,
+        `Queued Host Field Supervisor OTP invite for ${mentorForm.email}`,
       );
     }
-    toast.success("Field Mentor Details Submitted & OTP Link Dispatched", {
+    toast.success("Host Field Supervisor Details Submitted & OTP Link Dispatched", {
       description: `A special onboarding link with One-Time Password (${newOtp}) has been sent to ${mentorForm.email}.`,
     });
   }
@@ -252,7 +252,7 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
     },
     {
       num: 4 as const,
-      title: "4. Field Mentor & OTP Link",
+      title: "4. Host Field Supervisor & OTP Link",
       done: journey.mentorInviteDispatched,
     },
   ];
@@ -267,7 +267,7 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
             </CardTitle>
             <CardDescription>
               Submit prospective companies, download your university placement letter &amp;
-              testimonial, upload your company acceptance letter, and link your field mentor
+              testimonial, upload your company acceptance letter, and link your host field supervisor
             </CardDescription>
           </div>
           <Badge variant="secondary" className="w-fit text-xs">
@@ -513,16 +513,16 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
           </div>
         )}
 
-        {/* STAGE 4: Submit Field Mentor Details & Special OTP Onboarding Link */}
+        {/* STAGE 4: Submit Host Field Supervisor Details & Special OTP Onboarding Link */}
         {activeStageTab === 4 && (
           <div className="space-y-4">
             <Alert className="border-border/60 bg-muted/30">
               <KeyRound className="size-4" />
               <AlertTitle className="text-xs font-semibold">
-                Stage 4: Submit Field Mentor Details &amp; Special OTP Onboarding Link
+                Stage 4: Submit Host Field Supervisor Details &amp; Special OTP Onboarding Link
               </AlertTitle>
               <AlertDescription className="text-xs text-muted-foreground">
-                Provide your workplace Field Mentor&apos;s details and email at{" "}
+                Provide your Host Field Supervisor&apos;s details and email at{" "}
                 <strong>{journey.confirmedCompany}</strong>. The University Admin dispatches a
                 special link with a One-Time Password (OTP) showing you as their assigned student.
               </AlertDescription>
@@ -530,7 +530,7 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1">
-                <Label className="text-xs">Field Mentor Full Name</Label>
+                <Label className="text-xs">Host Field Supervisor Full Name</Label>
                 <Input
                   value={mentorForm.name}
                   onChange={(e) => setMentorForm({ ...mentorForm, name: e.target.value })}
@@ -553,7 +553,7 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
                   type="email"
                   value={mentorForm.email}
                   onChange={(e) => setMentorForm({ ...mentorForm, email: e.target.value })}
-                  placeholder="mentor@company.co.ug"
+                  placeholder="supervisor@company.co.ug"
                   className="h-9 text-xs"
                 />
               </div>
@@ -581,7 +581,7 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
                   ) {
                     toast.warning("Empty Form Warning", {
                       description:
-                        "Please complete all Field Mentor fields (Full Name, Job Title, Official Email, and Phone Number).",
+                        "Please complete all Host Field Supervisor fields (Full Name, Job Title, Official Email, and Phone Number).",
                     });
                     return;
                   }
@@ -590,7 +590,7 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
                 className="h-8 text-xs font-semibold gap-1.5"
               >
                 <Send className="size-3.5" />
-                Submit Mentor Details &amp; Send OTP Link
+                Submit Host Field Supervisor Details &amp; Send OTP Link
               </Button>
 
               {journey.mentorInviteDispatched && (
@@ -604,7 +604,7 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
                     variant="outline"
                     onClick={() => {
                       navigator.clipboard?.writeText(window.location.origin + onboardingLink);
-                      toast.success("Special Field Mentor OTP Link copied to clipboard");
+                      toast.success("Special Host Field Supervisor OTP Link copied to clipboard");
                     }}
                     className="h-7 px-2 text-[11px] gap-1"
                   >
@@ -618,7 +618,7 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
                     className="h-7 px-2.5 text-[11px] font-medium gap-1"
                   >
                     <Link href={onboardingLink}>
-                      <span>Open Field Mentor Onboarding Link</span>
+                      <span>Open Host Field Supervisor Onboarding Link</span>
                       <ExternalLink className="size-3" />
                     </Link>
                   </Button>
@@ -649,15 +649,15 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
         onConfirm={executeConfirmCompanyUpload}
       />
 
-      {/* Yes / No Confirmation Dialog 2: Submit Field Mentor Details & Send OTP Link */}
+      {/* Yes / No Confirmation Dialog 2: Submit Host Field Supervisor Details & Send OTP Link */}
       <ConfirmDialog
         open={confirmMentorDialog}
         onOpenChange={setConfirmMentorDialog}
-        title="Submit Field Mentor Details & Send OTP Onboarding Link?"
+        title="Submit Host Field Supervisor Details & Send OTP Onboarding Link?"
         description={
           <>
             This will register <strong>{mentorForm.name}</strong> ({mentorForm.email}) as your
-            workplace Field Mentor at <strong>{journey.confirmedCompany}</strong> and dispatch a
+            Host Field Supervisor at <strong>{journey.confirmedCompany}</strong> and dispatch a
             special onboarding link with a One-Time Password showing you as their assigned student.
             Do you want to proceed?
           </>

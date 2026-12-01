@@ -110,7 +110,7 @@ const INITIAL_INQUIRIES: InquiryTicket[] = [
     status: "responded",
     createdAt: "2026-11-20 14:20",
     response:
-      "Thank you Alice. I have scheduled the on-site academic evaluation for Tuesday at 10:00 AM. Ensure your Weeks 1–4 logbook entries are signed off by your field mentor.",
+      "Thank you Alice. I have scheduled the on-site academic evaluation for Tuesday at 10:00 AM. Ensure your Weeks 1–4 logbook entries are signed off by your host field supervisor.",
   },
   {
     id: "inq-2",
@@ -192,7 +192,7 @@ export default function ProfilePage() {
       (props.activePlacement ? "Not assigned" : "Dr. Sarah Namukasa"),
     title:
       props.activePlacement?.university_supervisor?.job_title ??
-      (props.activePlacement ? "University Supervisor" : "Senior Lecturer & Faculty Academic Assessor"),
+      (props.activePlacement ? "University Supervisor" : "Senior Lecturer & University Supervisor"),
     department:
       props.activePlacement?.university_supervisor?.department ??
       props.studentProfile?.program?.department?.name ??
@@ -219,7 +219,7 @@ export default function ProfilePage() {
       "Eng. James Otieno",
     title:
       props.activePlacement?.supervisor?.job_title ??
-      "Lead Systems Architect & Industry Mentor",
+      "Lead Systems Architect & Host Field Supervisor",
     company: hostCompany.name,
     email:
       props.activePlacement?.supervisor?.user?.email ??
@@ -356,7 +356,7 @@ export default function ProfilePage() {
     saveStoredInquiries(updated);
     setReplyText((prev) => ({ ...prev, [ticketId]: "" }));
     toast.success("Reply sent to student", {
-      description: "Your mentor response has been attached to the student's inquiry ticket.",
+      description: "Your supervisor response has been attached to the student's inquiry ticket.",
     });
   }
 
@@ -525,7 +525,7 @@ export default function ProfilePage() {
                   Send an Inquiry
                 </CardTitle>
                 <CardDescription>
-                  Message your assigned academic supervisor, host field mentor, or coordinator.
+                  Message your assigned academic supervisor, host field supervisor, or coordinator.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -715,7 +715,7 @@ export default function ProfilePage() {
                             onChange={(e) =>
                               setReplyText((prev) => ({ ...prev, [inq.id]: e.target.value }))
                             }
-                            placeholder="Write your mentor response to this student inquiry..."
+                            placeholder="Write your Host Field Supervisor response to this student inquiry..."
                             className="h-8 text-xs"
                           />
                           <Button
@@ -823,11 +823,11 @@ export default function ProfilePage() {
                     <span className="font-semibold text-foreground">{hostCompany.name}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Academic Assessor:</span>
+                    <span className="text-muted-foreground">University Supervisor:</span>
                     <span className="font-semibold text-foreground">{academicSupervisor.name}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Field Supervisor:</span>
+                    <span className="text-muted-foreground">Host Field Supervisor:</span>
                     <span className="font-semibold text-foreground">{fieldSupervisor.name}</span>
                   </div>
                   <div className="flex justify-between">

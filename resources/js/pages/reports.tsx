@@ -155,7 +155,7 @@ export default function ReportsPage() {
   const skills = Array.from(new Set(rows.flatMap((r) => r.skills_gained)));
   const tools = Array.from(new Set(rows.flatMap((r) => r.tools_used)));
 
-  // Per-Mentee Supervision Breakdown (For Field Mentor & Admin)
+  // Per-Mentee Supervision Breakdown (For Host Field Supervisor & Admin)
   const menteeStats = useMemo(() => {
     const cohort = [
       {
@@ -245,8 +245,8 @@ export default function ReportsPage() {
     await new Promise((r) => setTimeout(r, 900));
 
     const summaryText = isMentorOrAdmin
-      ? `Field Mentor Supervision Summary (${PERIOD_LABEL[period]}): Under the workplace supervision of ${name || currentSupervisor?.full_name || "Field Mentor"} at ${organizations[0]?.name || "TechCorp Solutions"}, ${assignedStudents.length} assigned interns recorded ${rows.length} logbook submissions totaling ${totalHours.toFixed(1)} supervised hours. ${approved} entries (${signOffRate}%) have been formally approved and signed off with mentor comments, ${pending} are currently awaiting review, and ${needsCorrection} were returned for technical revision. Core technologies verified include ${tools.slice(0, 5).join(", ")}.`
-      : `During this ${period} reporting period, ${name || "the intern"} logged ${rows.length} technical activities totaling ${totalHours.toFixed(1)} workplace hours, with ${approved} entries formally verified and approved by the Field Mentor. Key deliverables included: ${rows
+      ? `Host Field Supervisor Supervision Summary (${PERIOD_LABEL[period]}): Under the workplace supervision of ${name || currentSupervisor?.full_name || "Host Field Supervisor"} at ${organizations[0]?.name || "TechCorp Solutions"}, ${assignedStudents.length} assigned interns recorded ${rows.length} logbook submissions totaling ${totalHours.toFixed(1)} supervised hours. ${approved} entries (${signOffRate}%) have been formally approved and signed off with Host Field Supervisor comments, ${pending} are currently awaiting review, and ${needsCorrection} were returned for technical revision. Core technologies verified include ${tools.slice(0, 5).join(", ")}.`
+      : `During this ${period} reporting period, ${name || "the intern"} logged ${rows.length} technical activities totaling ${totalHours.toFixed(1)} workplace hours, with ${approved} entries formally verified and approved by the Host Field Supervisor. Key deliverables included: ${rows
           .slice(0, 3)
           .map((r) => r.title)
           .join("; ")}. Core competencies demonstrated include ${skills.slice(0, 5).join(", ")}.`;
@@ -265,19 +265,19 @@ export default function ReportsPage() {
 <p><em>Tools:</em> ${r.tools_used.map(escapeHtml).join(", ") || "—"}<br/>
 <em>Skills:</em> ${r.skills_gained.map(escapeHtml).join(", ") || "—"}<br/>
 <em>Status:</em> <strong>${r.status === "approved" ? "APPROVED & SIGNED OFF" : r.status.replace("_", " ").toUpperCase()}</strong><br/>
-<em>Field Mentor Comment:</em> ${escapeHtml(r.supervisor_feedback || r.supervisor_comment || "Verified by Field Mentor")}</p>`,
+<em>Host Field Supervisor Comment:</em> ${escapeHtml(r.supervisor_feedback || r.supervisor_comment || "Verified by Host Field Supervisor")}</p>`,
       )
       .join("\n");
 
     return `<html><head><meta charset="utf-8"><title>${PERIOD_LABEL[period]}</title></head>
 <body style="font-family:Georgia,serif;line-height:1.6;padding:32px;max-width:800px;margin:0 auto">
 <h1>${PERIOD_LABEL[period]}</h1>
-<p><strong>${isMentorOrAdmin ? "Field Mentor / Supervisor:" : "Student Intern:"}</strong> ${escapeHtml(name || email)}<br/>
+<p><strong>${isMentorOrAdmin ? "Host Field Supervisor:" : "Student Intern:"}</strong> ${escapeHtml(name || email)}<br/>
 <strong>Host Organization:</strong> ${escapeHtml(organizations[0]?.name || "TechCorp Solutions")}<br/>
 <strong>Reporting Period:</strong> ${from} to ${new Date().toISOString().slice(0, 10)}<br/>
 <strong>Supervision Stats:</strong> ${rows.length} total submissions · ${approved} Approved (${signOffRate}% sign-off rate) · ${pending} Pending · ${totalHours.toFixed(1)} Supervised Hours</p>
 ${summary ? `<h2>Executive Supervision Summary</h2><p>${escapeHtml(summary)}</p>` : ""}
-<h2>Verified Logbook Submissions &amp; Mentor Comments</h2>
+<h2>Verified Logbook Submissions &amp; Host Field Supervisor Comments</h2>
 ${items || "<p>No activities recorded.</p>"}
 </body></html>`;
   }
@@ -378,7 +378,7 @@ ${items || "<p>No activities recorded.</p>"}
         </CardContent>
       </Card>
 
-      {/* ── 4 Key Field Mentor / Student Stats KPI Cards ── */}
+      {/* ── 4 Key Host Field Supervisor & Student Stats KPI Cards ── */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           label={isMentorOrAdmin ? "Supervised Submissions" : "Logged Activities"}
@@ -402,7 +402,7 @@ ${items || "<p>No activities recorded.</p>"}
         />
       </div>
 
-      {/* ── Field Mentor Per-Intern Supervision Breakdown Table/Cards ── */}
+      {/* ── Host Field Supervisor Per-Intern Supervision Breakdown Table/Cards ── */}
       {isMentorOrAdmin && (
         <Card className="rounded-xl border border-border/60 bg-card shadow-none">
           <CardHeader className="p-5 pb-3">
@@ -555,7 +555,7 @@ ${items || "<p>No activities recorded.</p>"}
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <PieChartIcon className="size-4 text-primary" />
-              Field Mentor Sign-Off Breakdown
+              Host Field Supervisor Sign-Off Breakdown
               <InfoTooltip text="Distribution of Approved vs. Submitted logbook entries" />
             </CardTitle>
           </CardHeader>
@@ -717,7 +717,7 @@ ${items || "<p>No activities recorded.</p>"}
                     {(r.supervisor_comment || r.supervisor_feedback) && (
                       <p className="text-xs font-medium text-foreground/90 pt-1">
                         <span className="text-[#2D5408] dark:text-[#9CE840] font-bold">
-                          Field Mentor Comment:{" "}
+                          Host Field Supervisor Comment:{" "}
                         </span>
                         {r.supervisor_comment || r.supervisor_feedback}
                       </p>

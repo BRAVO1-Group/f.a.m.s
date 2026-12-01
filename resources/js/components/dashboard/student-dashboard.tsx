@@ -230,7 +230,7 @@ export function StudentDashboard({ userId, name }: { userId: string; name: strin
         <Card className="border-border/60 shadow-none">
           <CardContent className="p-4 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Host Industry Mentor</p>
+              <p className="text-xs text-muted-foreground">Host Field Supervisor</p>
               <p className="font-semibold text-sm text-foreground mt-0.5 truncate">
                 {orgSupervisor?.full_name ?? "James Otieno"}
               </p>
@@ -500,7 +500,7 @@ export function StudentDashboard({ userId, name }: { userId: string; name: strin
         {/* Supervisor & Placement Profile */}
         <Card className="shadow-card border-border/80 lg:col-span-1">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base font-semibold">Supervisor & Mentor</CardTitle>
+            <CardTitle className="text-base font-semibold">Host Field Supervisor</CardTitle>
             <CardDescription>Direct point of contact for sign-offs</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -546,7 +546,7 @@ export function StudentDashboard({ userId, name }: { userId: string; name: strin
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4">
           <div>
             <CardTitle className="text-base font-semibold">Recent Logbook Entries</CardTitle>
-            <CardDescription>Daily tasks submitted for mentor verification</CardDescription>
+            <CardDescription>Daily tasks submitted for Host Field Supervisor verification</CardDescription>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

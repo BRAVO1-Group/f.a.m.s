@@ -44,10 +44,10 @@ function NotFoundComponent() {
             Field Supervisor
           </a>
           <a
-            href="/dashboard?role=org_admin"
+            href="/dashboard?role=university_supervisor"
             className="inline-flex items-center justify-center rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
           >
-            Company Mentor
+            University Supervisor
           </a>
           <a
             href="/dashboard?role=uni_admin"

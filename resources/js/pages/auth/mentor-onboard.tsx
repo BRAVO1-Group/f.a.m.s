@@ -84,7 +84,7 @@ export default function MentorOnboardPage() {
   function executeActivateAccount() {
     setConfirmOpen(false);
     setStep("completed");
-    toast.success("Field Mentor Account Activated", {
+    toast.success("Host Field Supervisor Account Activated", {
       description: `You are now linked to supervise ${params.studentName} at ${params.company}.`,
     });
   }
@@ -95,7 +95,7 @@ export default function MentorOnboardPage() {
         <div className="flex items-center justify-between">
           <BrandLogo variant="auto" size="md" />
           <Badge variant="secondary" className="font-mono text-xs">
-            Field Mentor Invitation &amp; OTP Setup
+            Host Field Supervisor Invitation &amp; OTP Setup
           </Badge>
         </div>
 
@@ -128,7 +128,7 @@ export default function MentorOnboardPage() {
                 <p className="text-muted-foreground leading-relaxed">
                   This student confirmed an accepted internship placement at{" "}
                   <strong className="text-foreground">{params.company}</strong> and nominated you as
-                  their workplace Field Mentor.
+                  their Host Field Supervisor.
                 </p>
               </div>
 
@@ -148,12 +148,12 @@ export default function MentorOnboardPage() {
               </div>
 
               <div className="rounded-lg border border-border/50 bg-background/60 p-3 space-y-1.5">
-                <p className="font-semibold text-foreground">Your Role as Field Mentor:</p>
+                <p className="font-semibold text-foreground">Your Role as Host Host Field Supervisor:</p>
                 <ul className="space-y-1 text-muted-foreground list-disc pl-4">
                   <li>Verify daily workplace attendance &amp; shift hours</li>
                   <li>Comment on and sign off weekly logbook entries</li>
                   <li>Assess workplace conduct &amp; identify student strengths</li>
-                  <li>Submit the Mid-Term and Final Field Mentor Grading Form</li>
+                  <li>Submit the Mid-Term and Final Host Field Supervisor Grading Form</li>
                 </ul>
               </div>
             </CardContent>
@@ -333,7 +333,7 @@ export default function MentorOnboardPage() {
                 </div>
                 <div className="space-y-1">
                   <h2 className="font-display text-xl font-bold text-foreground">
-                    Field Mentor Account Activated
+                    Host Field Supervisor Account Activated
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
                     Welcome, <strong>{profileForm.fullName}</strong>. Your custom password has been
@@ -349,7 +349,7 @@ export default function MentorOnboardPage() {
                     onClick={() => router.visit("/login")}
                     className="font-semibold"
                   >
-                    Proceed to Field Mentor Sign In
+                    Proceed to Host Field Supervisor Sign In
                   </Button>
                   <Button asChild variant="outline">
                     <Link href="/dashboard">Return to Portal</Link>
@@ -361,14 +361,14 @@ export default function MentorOnboardPage() {
         </div>
       </div>
 
-      {/* Yes / No Confirmation Dialog before activating Field Mentor account */}
+      {/* Yes / No Confirmation Dialog before activating Host Field Supervisor account */}
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="Confirm Student Supervision & Save New Password?"
         description={
           <>
-            Are you sure you want to activate your Field Mentor account as{" "}
+            Are you sure you want to activate your Host Field Supervisor account as{" "}
             <strong>{profileForm.fullName}</strong> ({profileForm.email}) and accept workplace
             supervision responsibility for <strong>{params.studentName}</strong> (
             {params.studentReg}) at <strong>{params.company}</strong>?

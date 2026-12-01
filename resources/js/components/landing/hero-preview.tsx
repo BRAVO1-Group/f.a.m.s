@@ -46,7 +46,7 @@ export function HeroPreview() {
       return { src: "/screenshots/dashboard.png", label: "Student Executive Hub" };
     }
     if (rolePerspective === "supervisor") {
-      return { src: "/screenshots/review.png", label: "Host Org Field Supervisor Review & 1-Tap Sign-Off" };
+      return { src: "/screenshots/review.png", label: "Host Field Supervisor Review & 1-Tap Sign-Off" };
     }
     return { src: "/screenshots/evaluations.png", label: "Faculty Dean Evaluation & Scoring Rubric" };
   }
@@ -91,7 +91,7 @@ export function HeroPreview() {
             )}
           >
             <Building2 className="size-3.5 text-accent" />
-            <span>Host Mentor</span>
+            <span>Host Field Supervisor</span>
           </button>
           <button
             type="button"
@@ -251,7 +251,7 @@ export function HeroPreview() {
                 variant="outline"
                 className="text-xs font-mono text-primary border-primary/30 hidden sm:inline-flex"
               >
-                {rolePerspective === "supervisor" ? "Host Org Dashboard" : "Dean's Faculty Console"}
+                {rolePerspective === "supervisor" ? "Host Field Supervisor Dashboard" : "Dean's Faculty Console"}
               </Badge>
             </div>
           )}
@@ -350,7 +350,7 @@ export function HeroPreview() {
                             : "bg-lime-500/10 text-lime-600 dark:text-lime-400 border-lime-500/20",
                         )}
                       >
-                        {entrySubmitted ? "Queued for Mentor Sign-Off" : "Field Signed"}
+                        {entrySubmitted ? "Queued for Host Field Supervisor Sign-Off" : "Field Signed"}
                       </Badge>
                     </div>
 
@@ -428,7 +428,7 @@ export function HeroPreview() {
                       </div>
                       <div className="space-y-1.5 pt-1">
                         <div className="flex justify-between text-xs font-medium">
-                          <span>Mentor Weekly Sign-offs</span>
+                          <span>Host Field Supervisor Weekly Sign-offs</span>
                           <span className="font-bold text-foreground">100% Up to Date</span>
                         </div>
                         <Progress
@@ -471,7 +471,7 @@ export function HeroPreview() {
                       Dual-Track Supervision Protocol
                     </h4>
                     <p className="text-xs text-muted-foreground">
-                      Simultaneous verification from industry mentor and academic faculty
+                      Simultaneous verification from host field supervisor and academic faculty
                       supervisor.
                     </p>
                   </div>
@@ -484,7 +484,7 @@ export function HeroPreview() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                  {/* Host Org Field Supervisor Card */}
+                  {/* Host Field Supervisor Card */}
                   <div className="rounded-2xl border border-border/80 bg-background/60 p-5 space-y-4">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">
@@ -499,7 +499,7 @@ export function HeroPreview() {
                         </div>
                       </div>
                       <Badge className="bg-lime-500/10 text-lime-600 dark:text-lime-400 border-lime-500/20 text-xs">
-                        Industry Mentor
+                        Host Field Supervisor
                       </Badge>
                     </div>
 
@@ -543,7 +543,7 @@ export function HeroPreview() {
                         </div>
                       </div>
                       <Badge className="bg-accent/15 text-accent-foreground border-accent/25 text-xs">
-                        Academic Assessor
+                        University Supervisor
                       </Badge>
                     </div>
 
@@ -574,7 +574,7 @@ export function HeroPreview() {
                   <div className="flex items-center gap-2.5">
                     <Sparkles className="size-4 text-primary shrink-0" />
                     <span className="text-foreground">
-                      Host mentors approve logs via one-click secure links without complex account
+                      Host Field Supervisors approve logs via one-click secure links without complex account
                       setup.
                     </span>
                   </div>
@@ -705,7 +705,7 @@ export function HeroPreview() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-4">
               <div>
                 <h4 className="font-bold text-base text-foreground">
-                  Host Organization Mentorship Console
+                  Host Field Supervisor Console
                 </h4>
                 <p className="text-xs text-muted-foreground">
                   James Otieno • Lead Cloud Architect, TechCorp Kenya Ltd (3 Assigned Interns)

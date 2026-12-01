@@ -32,16 +32,23 @@ class DemoUsersSeeder extends Seeder
                 'organization_code' => 'DEMO-ORG-001',
             ],
             [
+                'name' => 'Dr. Joyce Chelangat',
+                'email' => 'joyce.chelanga@university.ac.ug',
+                'roles' => ['university_supervisor'],
+                'password' => 'InternTrack@2026!',
+                'university_code' => 'MAK',
+            ],
+            [
                 'name' => 'Fatuma Said',
                 'email' => 'admin@techcorp.co.ug',
-                'roles' => ['org_admin'],
+                'roles' => ['supervisor'],
                 'password' => 'InternTrack@2026!',
                 'organization_code' => 'DEMO-ORG-001',
             ],
             [
                 'name' => 'Dr. Peter Kamau',
                 'email' => 'dean@university.ac.ug',
-                'roles' => ['uni_admin', 'system_admin'],
+                'roles' => ['uni_admin'],
                 'password' => 'InternTrack@2026!',
                 'university_code' => 'MAK',
             ],
@@ -82,12 +89,35 @@ class DemoUsersSeeder extends Seeder
                     ['user_id' => $user->id],
                     [
                         'organization_id' => $demoOrg->id,
-                        'job_title' => 'Lead Systems Architect & Field Mentor',
+                        'job_title' => 'Lead Systems Architect & Host Field Supervisor',
                         'department' => 'Engineering',
                         'phone' => '+256 701 884 310',
                         'status' => 'active',
                     ]
                 );
+            }
+
+            if (in_array('university_supervisor', $userData['roles']) && $makUni) {
+                $universitySupervisor = \App\Models\Supervisor::updateOrCreate(
+                    ['user_id' => $user->id],
+                    [
+                        'type' => 'university',
+                        'organization_id' => null,
+                        'university_id' => $makUni->id,
+                        'job_title' => 'University Supervisor',
+                        'department' => 'Computing',
+                        'phone' => '+256 701 884 311',
+                        'status' => 'active',
+                    ]
+                );
+                $demoStudent = \App\Models\Student::whereHas(
+                    'user',
+                    fn ($query) => $query->where('email', 'alice@university.ac.ug')
+                )->first();
+
+                $demoStudent?->placements()
+                    ->where('organization_id', $demoOrg?->id)
+                    ->update(['university_supervisor_id' => $universitySupervisor->id]);
             }
 
             if (in_array('student', $userData['roles']) && $firstProg) {

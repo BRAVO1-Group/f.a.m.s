@@ -184,7 +184,7 @@ export function AutomotionEngine({
         setTimeout(() => {
           setFocusedCard("admin-card-pairing");
           applyCameraTransform({ rx: 7.5, ry: 9, rz: -0.4, scale: 0.99, tx: 12, ty: -8 });
-          schedulePointer(555, 520, "Pairing Dual Mentors & Binding Login (supervisors:assign)", true);
+          schedulePointer(555, 520, "Pairing Host and University Supervisors & Binding Login (supervisors:assign)", true);
           timers.push(
             setTimeout(() => {
               setPaired(true);
@@ -605,7 +605,7 @@ export function AutomotionEngine({
               title: "️ 4. Uni Admin (Dean)",
               badge: "Tier 4 Dean",
               badgeClass: "bg-purple-500/20 text-purple-300",
-              desc: "Creates supervisor accounts, pairs dual mentors (`supervisors:assign`), governs RBAC & exports dossiers.",
+              desc: "Creates supervisor accounts, pairs Host Field and University Supervisors (`supervisors:assign`), governs RBAC & exports dossiers.",
             },
           ].map((card) => {
             const isAct = activeRole === card.idx;

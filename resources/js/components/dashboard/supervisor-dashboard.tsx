@@ -357,7 +357,7 @@ export function StudentDashboard({ name, dashboardData }: StudentDashboardProps)
             <EmptyState
               icon={BookOpen}
               title="No Logbook Entries Yet"
-              description="Start documenting your daily tasks and skills so your mentor can review and sign off."
+              description="Start documenting your daily tasks and skills so your Host Field Supervisor can review and sign off."
               secondaryAction={
                 <Button asChild size="sm" variant="outline" className="h-8 text-xs font-medium">
                   <Link href="/logbook">Add First Entry</Link>

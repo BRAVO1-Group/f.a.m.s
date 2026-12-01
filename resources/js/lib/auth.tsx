@@ -21,9 +21,9 @@ export type AppRole =
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   student: "Student",
-  supervisor: "Host Org Field Supervisor",
+  supervisor: "Host Field Supervisor",
   university_supervisor: "University Supervisor",
-  org_admin: "Host Org Field Mentor",
+  org_admin: "Legacy Org Admin (Review)",
   uni_admin: "University Admin",
   system_admin: "System Administrator",
 };
@@ -45,9 +45,9 @@ export const ROLE_TIERS: Record<
   },
   supervisor: {
     tier: 2,
-    level: "Tier 2: Host Org Field Supervisor",
+    level: "Tier 2: Host Field Supervisor",
     description:
-      "Received university logins tied to assigned students, daily log sign-offs, and mentor feedback",
+      "University-provisioned access for assigned students, daily log sign-offs, and feedback",
     color: "border-border bg-muted text-foreground",
   },
   university_supervisor: {
@@ -59,9 +59,9 @@ export const ROLE_TIERS: Record<
   },
   org_admin: {
     tier: 3,
-    level: "Tier 3: Host Org Field Mentor",
+    level: "Legacy account: organization affiliation review required",
     description:
-      "Company field mentor receiving university credentials, monitoring assigned intern cohort",
+      "Deprecated role retained only for accounts without an organization affiliation awaiting manual review.",
     color: "border-border bg-muted text-foreground",
   },
   uni_admin: {

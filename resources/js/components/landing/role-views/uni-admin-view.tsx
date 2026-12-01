@@ -92,11 +92,11 @@ export function UniAdminView({ focusedCard, paired, exported, onPair, onExport }
               <div>
                 <h3 className="text-xs font-extrabold text-zinc-900">Candidate Dual-Supervisor Allocation Matrix</h3>
                 <p className="text-[10px] text-zinc-500">
-                  Pairs Host Org Field Supervisor + University Assessor &amp; dispatches student-bound login
+                  Pairs Host Field Supervisor + University Assessor &amp; dispatches student-bound login
                 </p>
               </div>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
-                Dual Mentorship
+                Dual Supervision
               </span>
             </div>
 
@@ -154,7 +154,7 @@ export function UniAdminView({ focusedCard, paired, exported, onPair, onExport }
                     James Otieno <span className="text-lime-600 font-mono">[Bound]</span>
                   </div>
                   <div className={cn("font-bold", paired ? "text-lime-700" : "text-rose-500")}>
-                    {paired ? "️ Dr. Joyce Chelangat (Paired)" : "️ Missing Academic Assessor"}
+                    {paired ? "️ Dr. Joyce Chelangat (Paired)" : "️ Missing University Supervisor"}
                   </div>
                 </div>
                 <span
@@ -178,7 +178,7 @@ export function UniAdminView({ focusedCard, paired, exported, onPair, onExport }
               onClick={onPair}
               className="px-3 py-1 rounded-xl bg-indigo-600 text-white font-bold text-xs shadow-sm hover:bg-indigo-700 transition"
             >
-              <span>{paired ? "Paired & Credentials Dispatched" : "+ Pair Mentors & Dispatch Login"}</span>
+              <span>{paired ? "Paired & Credentials Dispatched" : "+ Pair Supervisors & Dispatch Login"}</span>
             </button>
           </div>
         </div>

@@ -21,7 +21,7 @@ const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
   {
     id: "aud-1",
     actor: "Eng. James Otieno",
-    actorRole: "Field Mentor",
+    actorRole: "Host Field Supervisor",
     action: "Signed & Commented on Logbook Entry",
     target: "Alice Wanjiku · REST API Endpoint Integration",
     category: "supervision",
@@ -42,7 +42,7 @@ const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
     id: "aud-3",
     actor: "Dr. Peter Kamau",
     actorRole: "University Admin",
-    action: "Dispatched Field Mentor OTP Onboarding Link",
+    action: "Dispatched Host Field Supervisor OTP Onboarding Link",
     target: "james.otieno@techcorp.co.ug (Token: OTP-849201)",
     category: "security",
     timestamp: "Yesterday, 04:15 PM",
@@ -61,7 +61,7 @@ const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
   {
     id: "aud-5",
     actor: "Eng. James Otieno",
-    actorRole: "Field Mentor",
+    actorRole: "Host Field Supervisor",
     action: "Recorded Weekly Conduct & Student Strengths Review",
     target: "Alice Wanjiku · Week 7 (Exemplary Conduct)",
     category: "supervision",
@@ -71,7 +71,7 @@ const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
   {
     id: "aud-6",
     actor: "Dr. Sarah Namukasa",
-    actorRole: "Academic Assessor",
+    actorRole: "University Supervisor",
     action: "Scheduled Mid-Placement Academic Site Visit",
     target: "TechCorp Solutions · College of Computing & IS",
     category: "supervision",

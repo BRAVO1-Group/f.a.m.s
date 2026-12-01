@@ -26,7 +26,7 @@ const COMPLIANCE_ITEMS = [
     icon: Lock,
     title: "5-Tier Principle of Least Privilege",
     description:
-      "Strict data segregation ensures host company mentors only access their assigned interns, while university admins retain cohort-wide oversight.",
+      "Strict data segregation ensures host field supervisors only access their assigned interns, while university admins retain cohort-wide oversight.",
   },
   {
     icon: Fingerprint,

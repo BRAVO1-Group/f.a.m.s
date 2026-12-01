@@ -72,7 +72,7 @@ export function UniSupervisorView({
         >
           <div className="flex items-center justify-between border-b border-zinc-200 pb-2">
             <div>
-              <span className="text-xs font-extrabold text-zinc-900">Academic Assessor Rubric — Final Assessment</span>
+              <span className="text-xs font-extrabold text-zinc-900">University Supervisor Rubric — Final Assessment</span>
               <p className="text-[11px] text-zinc-500">
                 Candidate: <strong>Alice Wanjiku (CS/2021/0042)</strong> • TechCorp Kenya Ltd
               </p>

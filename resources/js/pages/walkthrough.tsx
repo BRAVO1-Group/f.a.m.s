@@ -64,7 +64,7 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
       {
         id: "supervisor",
         label: "Field Supervisor",
-        subtitle: "Host mentor sign-offs",
+        subtitle: "Host Field Supervisor sign-offs",
         highlight: "Tier 2 · Verify intern attendance, approve logbooks & submit industry grades.",
         icon: UserCheck,
       },
@@ -79,7 +79,7 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
         id: "admin",
         label: "University Admin",
         subtitle: "Pairings & RBAC",
-        highlight: "Tier 4 · Provision supervisors, pair dual mentors & govern RBAC compliance.",
+        highlight: "Tier 4 · Provision supervisors, pair host and university supervisors & govern RBAC compliance.",
         icon: ShieldCheck,
       },
     ],
@@ -146,7 +146,7 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
         id: "signoff",
         label: "Dual Sign-Offs",
         subtitle: "Approve & feedback",
-        highlight: "One-click host mentor verification paired with university faculty oversight.",
+        highlight: "One-click host field supervisor verification paired with university faculty oversight.",
         icon: Building2,
       },
       {

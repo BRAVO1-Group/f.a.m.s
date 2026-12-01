@@ -170,13 +170,13 @@ export function StakeholderShowcase() {
           <div className="rounded-3xl border border-border/80 bg-card p-7 sm:p-10 shadow-elevated grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-6">
               <Badge className="bg-accent/15 text-accent-foreground border-accent/25 text-xs">
-                Frictionless Mentorship
+                Frictionless Host Supervision
               </Badge>
               <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-foreground leading-tight">
                 Review and sign off on intern tasks in 60 seconds.
               </h3>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Field mentors are busy building products and running departments. InternTrack
+                Host Field Supervisors are busy building products and running departments. InternTrack
                 eliminates paper logbook piles by sending automated digest summaries with one-click
                 approval buttons directly to their inbox.
               </p>
@@ -198,7 +198,7 @@ export function StakeholderShowcase() {
 
             <div className="lg:col-span-5 rounded-2xl border border-border/70 bg-muted/40 p-5 space-y-4">
               <div className="flex items-center justify-between text-xs border-b border-border/60 pb-3">
-                <span className="font-semibold text-foreground">Field Mentor Quick Approval</span>
+                <span className="font-semibold text-foreground">Host Field Supervisor Quick Approval</span>
                 <Badge variant="outline" className="text-xs text-accent border-accent/30">
                   Weekly Digest
                 </Badge>

@@ -37,6 +37,14 @@ import {
   type RolePermissionsMap,
 } from "@/lib/mock-data";
 
+const CONFIGURABLE_ROLES: AppRole[] = [
+  "student",
+  "supervisor",
+  "university_supervisor",
+  "uni_admin",
+  "system_admin",
+];
+
 export default function RbacPage() {
   const { role } = useAppUser();
   const [matrix, setMatrix] = useState<RolePermissionsMap>(getStoredRBAC);
@@ -134,8 +142,8 @@ export default function RbacPage() {
 
       {/* ── Role Security Tier Hierarchy ── */}
       <TooltipProvider delayDuration={150}>
-        <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
-          {(Object.keys(ROLE_TIERS) as AppRole[]).map((r) => {
+        <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+          {CONFIGURABLE_ROLES.map((r) => {
             const t = ROLE_TIERS[r];
             const activePermCount = (matrix[r] || []).length;
             return (
@@ -236,7 +244,7 @@ export default function RbacPage() {
                   </TableHead>
                   <TableHead className="text-center">
                     <div>
-                      <p className="font-semibold text-xs">Host Org Mentor</p>
+                      <p className="font-semibold text-xs">University Supervisor</p>
                       <span className="text-[10px] text-muted-foreground font-normal">Tier 3</span>
                     </div>
                   </TableHead>
@@ -290,14 +298,7 @@ export default function RbacPage() {
                     </TableCell>
 
                     {(
-                      [
-                        "student",
-                        "supervisor",
-                        "university_supervisor",
-                        "org_admin",
-                        "uni_admin",
-                        "system_admin",
-                      ] as AppRole[]
+                      CONFIGURABLE_ROLES
                     ).map((r) => {
                       const isChecked = (matrix[r] || []).includes(perm.id);
                       return (
