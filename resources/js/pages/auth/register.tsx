@@ -83,6 +83,20 @@ export default function RegisterPage({ universities }: { universities: Universit
               </div>
 
               <form onSubmit={submit} className="space-y-5">
+                {Object.keys(errors).length > 0 && (
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+                  >
+                    <p className="font-semibold">Please correct the following:</p>
+                    <ul className="mt-1 list-inside list-disc">
+                      {Object.entries(errors).map(([field, message]) => (
+                        <li key={field}>{message}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 {/* ACCOUNT TYPE */}
                 <div className="space-y-3">
                   <div>
@@ -136,7 +150,11 @@ export default function RegisterPage({ universities }: { universities: Universit
                     })}
                   </div>
 
-                  {errors.role && <p className="text-xs text-destructive">{errors.role}</p>}
+                  {errors.role && (
+                    <p id="role-error" className="text-xs text-destructive">
+                      {errors.role}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -146,6 +164,8 @@ export default function RegisterPage({ universities }: { universities: Universit
                     value={data.university_id}
                     onChange={(event) => setData("university_id", event.target.value)}
                     required
+                    aria-invalid={Boolean(errors.university_id)}
+                    aria-describedby={errors.university_id ? "university_id-error" : undefined}
                     className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                   >
                     <option value="">Select your university</option>
@@ -156,7 +176,9 @@ export default function RegisterPage({ universities }: { universities: Universit
                     ))}
                   </select>
                   {errors.university_id && (
-                    <p className="text-xs text-destructive">{errors.university_id}</p>
+                    <p id="university_id-error" className="text-xs text-destructive">
+                      {errors.university_id}
+                    </p>
                   )}
                 </div>
 
@@ -170,13 +192,20 @@ export default function RegisterPage({ universities }: { universities: Universit
                       type="text"
                       value={data.name}
                       onChange={(e) => setData("name", e.target.value)}
+                      required
+                      aria-invalid={Boolean(errors.name)}
+                      aria-describedby={errors.name ? "name-error" : undefined}
                       placeholder="Enter your full name"
                       className="h-11 w-full pl-10"
                       autoComplete="name"
                     />
                   </div>
 
-                  {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
+                  {errors.name && (
+                    <p id="name-error" className="text-xs text-destructive">
+                      {errors.name}
+                    </p>
+                  )}
                 </div>
 
                 {/* EMAIL */}
@@ -189,13 +218,20 @@ export default function RegisterPage({ universities }: { universities: Universit
                       type="email"
                       value={data.email}
                       onChange={(e) => setData("email", e.target.value)}
+                      required
+                      aria-invalid={Boolean(errors.email)}
+                      aria-describedby={errors.email ? "email-error" : undefined}
                       placeholder="you@example.com"
                       className="h-11 w-full pl-10"
                       autoComplete="email"
                     />
                   </div>
 
-                  {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
+                  {errors.email && (
+                    <p id="email-error" className="text-xs text-destructive">
+                      {errors.email}
+                    </p>
+                  )}
                 </div>
 
                 {/* PASSWORD */}
@@ -208,6 +244,9 @@ export default function RegisterPage({ universities }: { universities: Universit
                       type={showPassword ? "text" : "password"}
                       value={data.password}
                       onChange={(e) => setData("password", e.target.value)}
+                      required
+                      aria-invalid={Boolean(errors.password)}
+                      aria-describedby={errors.password ? "password-error" : undefined}
                       placeholder="Create a password"
                       className="h-11 w-full pl-10 pr-11"
                       autoComplete="new-password"
@@ -223,7 +262,11 @@ export default function RegisterPage({ universities }: { universities: Universit
                     </button>
                   </div>
 
-                  {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
+                  {errors.password && (
+                    <p id="password-error" className="text-xs text-destructive">
+                      {errors.password}
+                    </p>
+                  )}
                 </div>
 
                 {/* CONFIRM PASSWORD */}
@@ -236,6 +279,11 @@ export default function RegisterPage({ universities }: { universities: Universit
                       type={showPasswordConfirmation ? "text" : "password"}
                       value={data.password_confirmation}
                       onChange={(e) => setData("password_confirmation", e.target.value)}
+                      required
+                      aria-invalid={Boolean(errors.password_confirmation)}
+                      aria-describedby={
+                        errors.password_confirmation ? "password_confirmation-error" : undefined
+                      }
                       placeholder="Confirm your password"
                       className="h-11 w-full pl-10 pr-11"
                       autoComplete="new-password"
@@ -256,7 +304,9 @@ export default function RegisterPage({ universities }: { universities: Universit
                   </div>
 
                   {errors.password_confirmation && (
-                    <p className="text-xs text-destructive">{errors.password_confirmation}</p>
+                    <p id="password_confirmation-error" className="text-xs text-destructive">
+                      {errors.password_confirmation}
+                    </p>
                   )}
                 </div>
 
