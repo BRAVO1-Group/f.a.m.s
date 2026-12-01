@@ -46,6 +46,19 @@ class UniversitySupervisorTest extends TestCase
         $this->assertNull($supervisor->organization_id);
         $this->assertSame($university->id, $supervisor->user->university_id);
         $this->assertTrue($supervisor->user->roles->contains('slug', 'university_supervisor'));
+
+        $universityRolePermissions = Role::where('slug', 'university_supervisor')
+            ->firstOrFail()
+            ->permissions()
+            ->pluck('slug')
+            ->all();
+        $this->assertEqualsCanonicalizing([
+            'logs:approve',
+            'attendance:audit',
+            'milestones:track',
+            'milestones:certify',
+            'assessments:grade',
+        ], $universityRolePermissions);
     }
 
     public function test_university_supervisor_can_only_be_assigned_to_a_student_from_their_university(): void
