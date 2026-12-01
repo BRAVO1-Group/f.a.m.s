@@ -9,9 +9,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('logbooks', function (Blueprint $table) {
-            $table->text('supervisor_comments')->nullable()->after('status');
-            $table->timestamp('reviewed_at')->nullable()->after('supervisor_comments');
-            $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete()->after('reviewed_at');
+            if (! Schema::hasColumn('logbooks', 'supervisor_comments')) {
+                $table->text('supervisor_comments')->nullable()->after('status');
+            }
+            if (! Schema::hasColumn('logbooks', 'reviewed_at')) {
+                $table->timestamp('reviewed_at')->nullable();
+            }
+            if (! Schema::hasColumn('logbooks', 'reviewed_by')) {
+                $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete();
+            }
         });
     }
 
