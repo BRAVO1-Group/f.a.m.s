@@ -471,6 +471,15 @@ export default function AuthPage() {
                   )}
                 </div>
 
+                {mode === "login" && (
+                  <p className="mt-4 text-center text-sm text-muted-foreground">
+                    Don&apos;t have an account?{" "}
+                    <Link href="/register" className="font-semibold text-primary hover:underline">
+                      Create account
+                    </Link>
+                  </p>
+                )}
+
                 {/* Bottom Institutional Footer */}
                 <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-border/60 pt-4 text-xs text-muted-foreground">
                   <span>Accredited University &amp; Host Organization Portal</span>

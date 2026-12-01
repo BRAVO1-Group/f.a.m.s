@@ -37,6 +37,12 @@ class HomeController extends Controller
         return Inertia::render('auth/mentor-onboard');
     }
 
+
+    public function register()
+    {
+        return Inertia::render('auth/register');
+    }
+
     // Main application pages
 
     public function dashboard()

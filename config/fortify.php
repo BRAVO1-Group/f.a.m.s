@@ -166,6 +166,7 @@ return [
         // Features::emailVerification(),
         Features::updateProfileInformation(),
         Features::updatePasswords(),
+        Features::registration(),
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,
@@ -177,3 +178,4 @@ return [
     ],
 
 ];
+

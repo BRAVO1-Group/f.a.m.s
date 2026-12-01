@@ -24,6 +24,7 @@ use App\Http\Controllers\RoleController;
 Route::get('/', [HomeController::class, 'welcome'])->name('welcome');
 Route::get('/login', [HomeController::class, 'login'])->name('login');
 Route::get('/auth', [HomeController::class, 'login'])->name('auth');
+// Route::get('/register', [HomeController::class, 'register'])->name('register');
 Route::get('/walkthrough', [HomeController::class, 'walkthrough'])->name('walkthrough');
 Route::get('/mentor-onboard', [HomeController::class, 'mentorOnboard'])->name('mentor.onboard');
 
