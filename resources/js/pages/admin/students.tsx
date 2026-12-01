@@ -18,7 +18,14 @@ import {
 
 export default function StudentsPage() {
   const { userId, role } = useAppUser();
-  const { props } = usePage<{ students?: any[] }>();
+  const { props } = usePage<{
+    students?: any[];
+    supervisor?: {
+      organization?: { name: string } | null;
+      university?: { name: string } | null;
+    } | null;
+  }>();
+  const serverBacked = props.students !== undefined;
   const [supervisorsList, setSupervisorsList] = useState<MockSupervisor[]>(getStoredSupervisors);
   const [search, setSearch] = useState("");
 
@@ -82,8 +89,8 @@ export default function StudentsPage() {
   ];
 
   const universityCohort =
-    props.students && props.students.length > 0
-      ? props.students.map((s: any) => {
+    serverBacked
+      ? (props.students ?? []).map((s: any) => {
           const activePlacement = s.placements?.[0];
           const days = s.attendances?.length ?? (activePlacement?.logbooks?.length ?? 18);
           return {
@@ -103,19 +110,24 @@ export default function StudentsPage() {
 
   const isSupervisor =
     role === "supervisor" || role === "university_supervisor" || role === "org_admin";
-  const currentSupervisor =
+  const mockSupervisor =
     supervisorsList.find((s) => s.user_id === userId || s.id === userId) ||
     supervisorsList.find((s) => s.type === "organization") ||
     supervisorsList[0];
 
   const assignedStudentIds =
-    currentSupervisor?.assigned_student_ids && currentSupervisor.assigned_student_ids.length > 0
-      ? currentSupervisor.assigned_student_ids
+    mockSupervisor?.assigned_student_ids && mockSupervisor.assigned_student_ids.length > 0
+      ? mockSupervisor.assigned_student_ids
       : ["student-1", "student-4"];
 
-  const scopedCohort = isSupervisor
+  const scopedCohort = isSupervisor && !serverBacked
     ? universityCohort.filter((s) => assignedStudentIds.includes(s.studentId))
     : universityCohort;
+  const supervisorLabel = serverBacked
+    ? props.supervisor?.university?.name ??
+      props.supervisor?.organization?.name ??
+      "Student Placement Management"
+    : mockSupervisor?.organization_name ?? "Host Organization";
 
   const filtered = scopedCohort.filter((s) => {
     if (search) {
@@ -149,7 +161,7 @@ export default function StudentsPage() {
       <div className="flex flex-col gap-4 border-b border-border/50 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            {currentSupervisor?.organization_name ?? "Host Organization"}
+            {supervisorLabel}
           </p>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
             Assigned Student Interns

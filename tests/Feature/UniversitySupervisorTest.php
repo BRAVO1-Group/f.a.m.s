@@ -129,6 +129,40 @@ class UniversitySupervisorTest extends TestCase
             );
     }
 
+    public function test_assigned_student_page_uses_students_from_the_supervisors_placements(): void
+    {
+        $university = $this->createUniversity('One');
+        $student = $this->createStudent($university, 'ONE');
+        $organization = Organization::create(['name' => 'Host Org']);
+        $placement = $this->createPlacement($student, $organization);
+
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::where('slug', 'supervisor')->value('id'));
+        $supervisor = Supervisor::create([
+            'user_id' => $user->id,
+            'type' => 'organization',
+            'organization_id' => $organization->id,
+            'job_title' => 'Field Supervisor',
+        ]);
+        $placement->update(['supervisor_id' => $supervisor->id]);
+        Logbook::create([
+            'placement_id' => $placement->id,
+            'log_date' => '2026-11-30',
+            'activities' => 'Completed assigned work.',
+            'status' => 'submitted',
+        ]);
+
+        $this->actingAs($user)
+            ->get('/students')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/students')
+                ->has('students', 1)
+                ->where('students.0.id', $student->id)
+                ->where('supervisor.organization.name', 'Host Org')
+            );
+    }
+
     public function test_student_dashboard_includes_the_assigned_university_supervisor(): void
     {
         $university = $this->createUniversity('One');

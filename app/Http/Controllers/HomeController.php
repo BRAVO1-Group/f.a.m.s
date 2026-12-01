@@ -104,9 +104,13 @@ class HomeController extends Controller
         }
 
         $students = $query->latest()->get();
+        $supervisor = $user->supervisor()
+            ->with(['organization', 'university'])
+            ->first();
 
         return Inertia::render('admin/students', [
             'students' => $students,
+            'supervisor' => $supervisor,
         ]);
     }
 
