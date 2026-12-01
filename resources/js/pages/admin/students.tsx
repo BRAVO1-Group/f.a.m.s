@@ -42,7 +42,7 @@ export default function StudentsPage() {
     } | null;
   }>();
   const serverBacked = props.students !== undefined;
-  const canCreateStudents = serverBacked && (role === "uni_admin" || role === "system_admin");
+  const canCreateStudents = serverBacked && role === "uni_admin";
   const [supervisorsList, setSupervisorsList] = useState<MockSupervisor[]>(getStoredSupervisors);
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -118,7 +118,12 @@ export default function StudentsPage() {
     serverBacked
       ? (props.students ?? []).map((s: any) => {
           const activePlacement = s.placements?.[0];
-          const days = s.attendances?.length ?? (activePlacement?.logbooks?.length ?? 18);
+          const days = s.attendances?.filter(
+            (attendance: { verification_status?: string }) =>
+              attendance.verification_status === "approved",
+          ).length ??
+            activePlacement?.logbooks?.length ??
+            18;
           return {
             studentId: String(s.id),
             regNo: s.student_number || `REG/${s.id}`,

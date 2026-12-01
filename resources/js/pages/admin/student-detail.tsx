@@ -173,7 +173,13 @@ export default function StudentDetailPage() {
         phone: s.phone ?? "+256 700 000 000",
         mentor: placement?.supervisor?.user?.name ?? "Eng. James Otieno",
         academicSupervisor: "Dr. Peter Kamau",
-        daysLogged: s.attendances?.length ?? (placement?.logbooks?.length ?? 18),
+        daysLogged:
+          s.attendances?.filter(
+            (attendance: { verification_status?: string }) =>
+              attendance.verification_status === "approved",
+          ).length ??
+          placement?.logbooks?.length ??
+          18,
         requiredDays: 60,
         attendanceRate: "97.5%",
         todayCheckIn: "08:52 AM",

@@ -89,14 +89,21 @@ const NAV: NavItem[] = [
     to: "/dashboard",
     label: "Dashboard",
     icon: LayoutDashboard,
-    roles: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
+    roles: [
+      "student",
+      "supervisor",
+      "university_supervisor",
+      "org_admin",
+      "uni_admin",
+      "system_admin",
+    ],
     category: "core",
   },
   {
     to: "/reports",
     label: "Reports & Supervision Stats",
     icon: FileBarChart,
-    roles: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
+    roles: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin"],
     category: "core",
   },
   {
@@ -110,28 +117,28 @@ const NAV: NavItem[] = [
     to: "/attendance",
     label: "Attendance & Clock",
     icon: CalendarCheck,
-    roles: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
+    roles: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin"],
     category: "tracking",
   },
   {
     to: "/milestones",
     label: "Milestones Roadmap",
     icon: Milestone,
-    roles: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
+    roles: ["student", "supervisor", "university_supervisor", "org_admin"],
     category: "tracking",
   },
   {
     to: "/review",
     label: "Logbook Sign-Off & Comments",
     icon: ClipboardList,
-    roles: ["supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
+    roles: ["supervisor", "university_supervisor", "org_admin", "uni_admin"],
     category: "supervision",
   },
   {
     to: "/students",
     label: "Assigned Interns & Attendance",
     icon: Users,
-    roles: ["supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
+    roles: ["supervisor", "university_supervisor", "org_admin", "uni_admin"],
     category: "supervision",
   },
   {
@@ -145,14 +152,21 @@ const NAV: NavItem[] = [
     to: "/supervisors",
     label: "Supervisor Accounts",
     icon: UserPlus,
-    roles: ["uni_admin", "org_admin", "system_admin"],
+    roles: ["uni_admin", "org_admin"],
     category: "governance",
   },
   {
     to: "/assignments",
     label: "Supervisor Pairing",
     icon: UserCheck,
-    roles: ["uni_admin", "system_admin"],
+    roles: ["uni_admin"],
+    category: "governance",
+  },
+  {
+    to: "/universities",
+    label: "University Workspaces",
+    icon: Building2,
+    roles: ["system_admin"],
     category: "governance",
   },
   {
@@ -166,14 +180,21 @@ const NAV: NavItem[] = [
     to: "/admin",
     label: "Placement Accreditation",
     icon: Shield,
-    roles: ["org_admin", "uni_admin", "system_admin"],
+    roles: ["org_admin", "uni_admin"],
     category: "governance",
   },
   {
     to: "/profile",
     label: "Support & Inquiries",
     icon: LifeBuoy,
-    roles: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
+    roles: [
+      "student",
+      "supervisor",
+      "university_supervisor",
+      "org_admin",
+      "uni_admin",
+      "system_admin",
+    ],
     category: "account",
   },
 ];
@@ -218,7 +239,9 @@ function WorkspaceSwitcher({
                   Intern<span className="text-[#589E10] dark:text-[#9CE840]">Track</span>
                 </span>
                 <span className="truncate text-xs text-sidebar-foreground/70">
-                  Tier {tier.tier} · {ROLE_LABELS[selectedRole].split(" ")[0]}
+                  {selectedRole === "system_admin"
+                    ? "Platform Administration"
+                    : `Tier ${tier.tier} · ${ROLE_LABELS[selectedRole].split(" ")[0]}`}
                 </span>
               </div>
               <ChevronsUpDown className="ml-auto size-4 text-sidebar-foreground/60" />
@@ -231,9 +254,9 @@ function WorkspaceSwitcher({
             sideOffset={4}
           >
             <DropdownMenuLabel className="text-xs text-muted-foreground">
-              Workspaces
+              {activeRole === "system_admin" ? "Platform access" : "Workspaces"}
             </DropdownMenuLabel>
-            {activeRoles.map((r, index) => (
+            {(activeRole === "system_admin" ? [activeRole] : activeRoles).map((r, index) => (
               <DropdownMenuItem
                 key={r}
                 onClick={() => setSelectedRole(r)}
@@ -243,7 +266,9 @@ function WorkspaceSwitcher({
                   <Building2 className="size-3.5 shrink-0" />
                 </div>
                 <span className="truncate">{ROLE_LABELS[r]}</span>
-                <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>
+                {activeRole !== "system_admin" && (
+                  <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>
+                )}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
@@ -482,13 +507,14 @@ export function AppShell({
 
   const activeRole: AppRole = role;
   const activeRoles: AppRole[] = roles && roles.length > 0 ? roles : [activeRole];
+  const sidebarRoles = activeRole === "system_admin" ? [activeRole] : activeRoles;
 
   const signOut = () => {
     router.post("/logout");
   };
 
   const allowedItems = NAV.filter((item) =>
-    item.roles.some((allowedRole) => activeRoles.includes(allowedRole)),
+    item.roles.some((allowedRole) => sidebarRoles.includes(allowedRole)),
   );
 
   const isRouteAllowed = allowedItems.some(
@@ -513,7 +539,10 @@ export function AppShell({
   const groupedItems = primaryCategories
     .map((category) => ({
       category,
-      label: CATEGORY_META[category].label,
+      label:
+        activeRole === "system_admin" && category === "governance"
+          ? "Platform Administration"
+          : CATEGORY_META[category].label,
       icon: CATEGORY_META[category].icon,
       items: allowedItems.filter((item) => item.category === category),
     }))
@@ -532,7 +561,7 @@ export function AppShell({
     <SidebarProvider>
       <Sidebar variant="inset" collapsible="icon">
         <SidebarHeader className="p-2.5 pb-1">
-          <WorkspaceSwitcher activeRole={activeRole} activeRoles={activeRoles} />
+          <WorkspaceSwitcher activeRole={activeRole} activeRoles={sidebarRoles} />
         </SidebarHeader>
         <SidebarContent className="gap-2 px-1.5 py-2">
           <NavMain groups={groupedItems} pathname={pathname} />

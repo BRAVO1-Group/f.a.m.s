@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { router, usePage } from "@inertiajs/react";
-import { CalendarCheck, LogIn, LogOut } from "lucide-react";
+import { CalendarCheck, Check, LogIn, LogOut, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -22,6 +22,9 @@ type AttendanceEntry = {
   attendance_date: string;
   check_in: string;
   check_out: string | null;
+  verification_status: "pending" | "approved" | "rejected";
+  reviewed_at: string | null;
+  reviewer_name: string | null;
   placement: {
     student: {
       user: {
@@ -37,6 +40,7 @@ type AttendanceEntry = {
 type AttendancePageProps = {
   attendance: AttendanceEntry[];
   canRecordAttendance: boolean;
+  canVerifyAttendance: boolean;
   today: string;
 };
 
@@ -54,11 +58,18 @@ export default function AttendancePage() {
   const { props } = usePage<AttendancePageProps>();
   const [confirmClockIn, setConfirmClockIn] = useState(false);
   const [confirmClockOutId, setConfirmClockOutId] = useState<number | null>(null);
+  const [attendanceDecision, setAttendanceDecision] = useState<{
+    id: number;
+    decision: "approved" | "rejected";
+  } | null>(null);
   const rows = props.attendance;
 
   const todayRow = rows.find((r) => r.attendance_date === props.today);
   const required = 60;
-  const daysPresent = new Set(rows.map((row) => row.attendance_date)).size;
+  const approvedRows = rows.filter((row) => row.verification_status === "approved");
+  const daysPresent = props.canRecordAttendance
+    ? new Set(approvedRows.map((row) => row.attendance_date)).size
+    : approvedRows.length;
   const rate = Math.min(100, Math.round((daysPresent / Math.max(required, 1)) * 100));
 
   function checkIn() {
@@ -93,6 +104,30 @@ export default function AttendancePage() {
     );
   }
 
+  function reviewAttendance(id: number, decision: "approved" | "rejected") {
+    router.patch(
+      `/attendance/${id}/verification`,
+      { decision },
+      {
+        preserveScroll: true,
+        onSuccess: () => {
+          setAttendanceDecision(null);
+          toast.success(decision === "approved" ? "Attendance confirmed" : "Attendance rejected");
+        },
+        onError: (errors) => {
+          toast.error(Object.values(errors).join(" ") || "Unable to review attendance.");
+        },
+      },
+    );
+  }
+
+  function verificationLabel(row: AttendanceEntry) {
+    if (!row.check_out) return "Awaiting check-out";
+    if (row.verification_status === "approved") return "Confirmed";
+    if (row.verification_status === "rejected") return "Rejected";
+    return "Awaiting confirmation";
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -103,7 +138,11 @@ export default function AttendancePage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <KpiCard label="Days present" value={daysPresent} unit={`/ ${required} days`} />
+        <KpiCard
+          label={props.canRecordAttendance ? "Confirmed days present" : "Confirmed shifts"}
+          value={daysPresent}
+          unit={props.canRecordAttendance ? `/ ${required} days` : undefined}
+        />
         <KpiCard label="Attendance rate" value={`${rate}%`}>
           <Progress value={rate} className="h-1" />
         </KpiCard>
@@ -111,11 +150,15 @@ export default function AttendancePage() {
           label={props.canRecordAttendance ? "Today" : "Recorded Shifts"}
           value={
             props.canRecordAttendance
-              ? todayRow?.check_out
-                ? "Completed"
-                : todayRow?.check_in
-                  ? `In ${fmt(todayRow.check_in)}`
-                  : "Not checked in"
+              ? todayRow?.verification_status === "approved"
+                ? "Confirmed"
+                : todayRow?.verification_status === "rejected"
+                  ? "Rejected"
+                  : todayRow?.check_out
+                    ? "Awaiting confirmation"
+                    : todayRow?.check_in
+                      ? `In ${fmt(todayRow.check_in)}`
+                      : "Not checked in"
               : rows.length
           }
           meta={
@@ -174,6 +217,10 @@ export default function AttendancePage() {
                     <TableHead className="text-success">Check in</TableHead>
                     <TableHead className="text-success">Check out</TableHead>
                     <TableHead className="text-right text-success">Hours</TableHead>
+                    <TableHead className="text-success">Verification</TableHead>
+                    {props.canVerifyAttendance && (
+                      <TableHead className="text-right">Actions</TableHead>
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -195,6 +242,41 @@ export default function AttendancePage() {
                         <TableCell className="text-right">
                           {h === null ? "—" : h.toFixed(1)}
                         </TableCell>
+                        <TableCell>
+                          <span>{verificationLabel(r)}</span>
+                          {r.reviewer_name && (
+                            <span className="block text-xs text-muted-foreground">
+                              Reviewed by {r.reviewer_name}
+                            </span>
+                          )}
+                        </TableCell>
+                        {props.canVerifyAttendance && (
+                          <TableCell className="text-right">
+                            {r.check_out && r.verification_status === "pending" ? (
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    setAttendanceDecision({ id: r.id, decision: "rejected" })
+                                  }
+                                >
+                                  <X className="size-3.5" /> Reject
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  onClick={() =>
+                                    setAttendanceDecision({ id: r.id, decision: "approved" })
+                                  }
+                                >
+                                  <Check className="size-3.5" /> Confirm
+                                </Button>
+                              </div>
+                            ) : (
+                              "—"
+                            )}
+                          </TableCell>
+                        )}
                       </TableRow>
                     );
                   })}
@@ -217,6 +299,30 @@ export default function AttendancePage() {
           onConfirm={() => {
             setConfirmClockIn(false);
             checkIn();
+          }}
+        />
+      )}
+      {props.canVerifyAttendance && (
+        <ConfirmDialog
+          open={Boolean(attendanceDecision)}
+          onOpenChange={(open) => {
+            if (!open) setAttendanceDecision(null);
+          }}
+          title={
+            attendanceDecision?.decision === "rejected"
+              ? "Reject this attendance record?"
+              : "Confirm this attendance record?"
+          }
+          description={
+            attendanceDecision?.decision === "rejected"
+              ? "This shift will not count toward the student's verified attendance."
+              : "This checked-out shift will count toward the student's verified attendance."
+          }
+          confirmLabel={attendanceDecision?.decision === "rejected" ? "Reject" : "Confirm"}
+          onConfirm={() => {
+            if (attendanceDecision) {
+              reviewAttendance(attendanceDecision.id, attendanceDecision.decision);
+            }
           }}
         />
       )}

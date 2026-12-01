@@ -10,6 +10,7 @@ use App\Models\Department;
 use App\Models\Organization;
 use App\Models\Attendance;
 use App\Models\Milestone;
+use App\Models\University;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -362,7 +363,9 @@ class DashboardController extends Controller
         $placementIds = $placements->pluck('id');
 
         return [
-            'attendanceShifts' => Attendance::whereIn('placement_id', $placementIds)->count(),
+            'attendanceShifts' => Attendance::whereIn('placement_id', $placementIds)
+                ->where('verification_status', 'approved')
+                ->count(),
             'totalMilestones' => Milestone::whereIn('placement_id', $placementIds)->count(),
             'completedMilestones' => Milestone::whereIn('placement_id', $placementIds)
                 ->where('status', 'completed')
@@ -377,61 +380,15 @@ class DashboardController extends Controller
     {
         return [
             'statistics' => [
-                'totalUsers' => User::count(),
-
-                'totalUniversities' => \App\Models\University::count(),
-
+                'totalUniversities' => University::count(),
+                'activeUniversities' => University::where('status', 'active')->count(),
+                'totalUniversityAdmins' => User::whereHas(
+                    'roles',
+                    fn ($query) => $query->where('slug', 'uni_admin')
+                )->count(),
                 'totalDepartments' => Department::count(),
-
-                'totalOrganizations' => Organization::count(),
-
-                'totalStudents' => Student::count(),
-
-                'totalSupervisors' => Supervisor::count(),
-
-                'totalPlacements' => Placement::count(),
-
-                'activePlacements' => Placement::where(
-                    'status',
-                    'active'
-                )->count(),
-
-                'pendingPlacements' => Placement::where(
-                    'status',
-                    'pending'
-                )->count(),
-
-                'totalLogbooks' => Logbook::count(),
-
-                'submittedLogbooks' => Logbook::where(
-                    'status',
-                    'submitted'
-                )->count(),
-
-                'approvedLogbooks' => Logbook::where(
-                    'status',
-                    'approved'
-                )->count(),
             ],
-
-            'recentUsers' => User::with('roles')
-                ->latest()
-                ->take(5)
-                ->get(),
-
-            'recentPlacements' => Placement::with([
-                'student.user',
-                'organization',
-                'supervisor.user',
-            ])
-                ->latest()
-                ->take(5)
-                ->get(),
-
-            'recentLogbooks' => Logbook::with([
-                'placement.student.user',
-                'placement.organization',
-            ])
+            'recentUniversities' => University::withCount(['departments', 'admins'])
                 ->latest()
                 ->take(5)
                 ->get(),

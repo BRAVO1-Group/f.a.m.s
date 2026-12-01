@@ -137,6 +137,12 @@ class ReviewController extends Controller
      */
     private function authorizeReview(User $user): void
     {
+        abort_unless(
+            DashboardController::primaryRole($user->roles()->pluck('slug')) !== 'system_admin',
+            403,
+            'System administrators cannot access university logbook submissions.'
+        );
+
         $hasPermission = $user->roles()
             ->whereHas('permissions', function ($query) {
                 $query->where('slug', 'logs:approve');
@@ -208,11 +214,6 @@ class ReviewController extends Controller
                     }
                 );
 
-                break;
-
-            case 'system_admin':
-
-                // System administrators can access all logbooks.
                 break;
 
             default:

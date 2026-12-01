@@ -4,15 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Placement;
 use App\Models\Supervisor;
+use App\Support\UniversityTenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 class AssignmentController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $this->authorizeAssignment($request);
+
         return response()->json([
-            'assignments' => Placement::with([
+            'assignments' => UniversityTenant::placements($request->user())->with([
                 'student.user',
                 'student.program.department.university',
                 'organization',
@@ -33,9 +36,10 @@ class AssignmentController extends Controller
             'university_supervisor_id' => ['nullable', 'required_without:supervisor_id', 'exists:supervisors,id'],
         ]);
 
+        $placements = UniversityTenant::placements($request->user());
         $placement = ! empty($validated['placement_id'])
-            ? Placement::findOrFail($validated['placement_id'])
-            : Placement::where('student_id', $validated['student_id'])->latest()->firstOrFail();
+            ? (clone $placements)->whereKey($validated['placement_id'])->firstOrFail()
+            : (clone $placements)->where('student_id', $validated['student_id'])->latest()->firstOrFail();
 
         $this->updateAssignment($placement, $validated);
 
@@ -52,7 +56,9 @@ class AssignmentController extends Controller
     public function update(Request $request, string $id)
     {
         $this->authorizeAssignment($request);
-        $placement = Placement::findOrFail($id);
+        $placement = UniversityTenant::placements($request->user())
+            ->whereKey($id)
+            ->firstOrFail();
 
         $validated = $request->validate([
             'supervisor_id' => ['sometimes', 'nullable', 'exists:supervisors,id'],
@@ -74,7 +80,9 @@ class AssignmentController extends Controller
     public function destroy(Request $request, string $id)
     {
         $this->authorizeAssignment($request);
-        $placement = Placement::findOrFail($id);
+        $placement = UniversityTenant::placements($request->user())
+            ->whereKey($id)
+            ->firstOrFail();
         $placement->update(['supervisor_id' => null]);
 
         return $request->wantsJson()
@@ -84,6 +92,12 @@ class AssignmentController extends Controller
 
     private function authorizeAssignment(Request $request): void
     {
+        abort_unless(
+            DashboardController::primaryRole($request->user()->roles()->pluck('slug')) === 'uni_admin',
+            403,
+            'Only university administrators can manage assignments.'
+        );
+
         $canAssign = $request->user()->roles()
             ->whereHas('permissions', fn ($query) => $query->where('slug', 'supervisors:assign'))
             ->exists();

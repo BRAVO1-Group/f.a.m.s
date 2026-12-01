@@ -11,6 +11,7 @@ class Milestone extends Model
         'placement_id',
         'student_id',
         'created_by',
+        'completed_by',
         'phase',
         'title',
         'description',
@@ -39,5 +40,10 @@ class Milestone extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
+    }
+
+    public function completedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'completed_by');
     }
 }

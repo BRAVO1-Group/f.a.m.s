@@ -94,7 +94,7 @@ class UniversitySupervisorTest extends TestCase
         $placementOne = $this->createPlacement($studentOne, $organization);
         $placementTwo = $this->createPlacement($studentTwo, $organization);
 
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['university_id' => $universityOne->id]);
         $admin->roles()->attach(Role::where('slug', 'uni_admin')->value('id'));
 
         $universitySupervisorUser = User::factory()->create([
@@ -123,7 +123,7 @@ class UniversitySupervisorTest extends TestCase
 
         $this->putJson("/assignments/{$placementTwo->id}", [
             'university_supervisor_id' => $supervisor->id,
-        ])->assertUnprocessable();
+        ])->assertNotFound();
     }
 
     public function test_university_supervisor_review_queue_is_limited_to_assigned_placements(): void
@@ -165,6 +165,18 @@ class UniversitySupervisorTest extends TestCase
                 ->has('students', 1)
                 ->where('students.0.student_number', $studentOne->student_number)
             );
+    }
+
+    public function test_university_and_system_admins_cannot_access_the_milestones_page(): void
+    {
+        foreach (['uni_admin', 'system_admin'] as $roleSlug) {
+            $user = User::factory()->create();
+            $user->roles()->attach(Role::where('slug', $roleSlug)->value('id'));
+
+            $this->actingAs($user)
+                ->get('/milestones')
+                ->assertForbidden();
+        }
     }
 
     public function test_assigned_student_page_uses_students_from_the_supervisors_placements(): void

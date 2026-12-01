@@ -43,6 +43,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('attendance.check-in');
     Route::patch('/attendance/{attendance}/check-out', [AttendanceController::class, 'checkOut'])
         ->name('attendance.check-out');
+    Route::patch('/attendance/{attendance}/verification', [AttendanceController::class, 'verify'])
+        ->name('attendance.verify');
     Route::get('/logbook', [LogbookController::class, 'index'])->name('logbook');
     Route::get('/milestones', [MilestoneController::class, 'index'])->name('milestones');
     Route::post('/milestones', [MilestoneController::class, 'store'])->name('milestones.store');
@@ -62,7 +64,10 @@ Route::middleware(['auth'])->group(function () {
         ->name('profile.update');
 
     // University operations
-    Route::resource('universities', UniversityController::class);
+    Route::get('/universities', [UniversityController::class, 'index'])
+        ->name('universities.index');
+    Route::post('/universities', [UniversityController::class, 'store'])
+        ->name('universities.store');
 
     // Student operations
     Route::post('/students', [StudentController::class, 'store'])

@@ -99,6 +99,11 @@ class MilestoneController extends Controller
         );
         $student = $user->student;
         abort_unless($student && $milestone->student_id === $student->id, 404);
+        abort_if(
+            in_array($milestone->status, ['under_review', 'completed'], true),
+            422,
+            'This milestone is locked while awaiting or after supervisor confirmation.'
+        );
 
         $validated = $request->validate([
             'task_id' => ['required', 'string'],
@@ -117,8 +122,9 @@ class MilestoneController extends Controller
 
         $milestone->update([
             'tasks' => $tasks,
-            'status' => $completed ? 'completed' : ($started ? 'in_progress' : 'not_started'),
-            'completed_at' => $completed ? now() : null,
+            'status' => $completed ? 'under_review' : ($started ? 'in_progress' : 'not_started'),
+            'completed_at' => null,
+            'completed_by' => null,
         ]);
 
         return back()->with('success', 'Milestone progress updated.');
@@ -126,10 +132,11 @@ class MilestoneController extends Controller
 
     public function updateFeedback(Request $request, Milestone $milestone)
     {
-        $role = DashboardController::primaryRole($request->user()->roles()->pluck('slug'));
+        $user = $request->user();
+        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
         abort_unless(in_array($role, ['supervisor', 'university_supervisor', 'org_admin'], true), 403);
         abort_unless(
-            $this->visiblePlacements($request->user())->whereKey($milestone->placement_id)->exists(),
+            $this->visiblePlacements($user)->whereKey($milestone->placement_id)->exists(),
             404
         );
 
@@ -138,11 +145,33 @@ class MilestoneController extends Controller
             'complete' => ['required', 'boolean'],
         ]);
 
-        $milestone->update([
-            'supervisor_feedback' => $validated['feedback'],
-            'status' => $validated['complete'] ? 'completed' : $milestone->status,
-            'completed_at' => $validated['complete'] ? now() : $milestone->completed_at,
-        ]);
+        if ($validated['complete']) {
+            abort_unless(
+                $role === 'supervisor',
+                403,
+                'Only the host field supervisor can confirm milestone completion.'
+            );
+            abort_unless(
+                $milestone->status === 'under_review',
+                422,
+                'The student must complete the milestone tasks before confirmation.'
+            );
+
+            $milestone->update([
+                'supervisor_feedback' => $validated['feedback'],
+                'status' => 'completed',
+                'completed_at' => now(),
+                'completed_by' => $user->id,
+            ]);
+        } else {
+            $updates = ['supervisor_feedback' => $validated['feedback']];
+            if ($role === 'supervisor' && $milestone->status === 'under_review') {
+                $updates['status'] = 'in_progress';
+                $updates['completed_at'] = null;
+                $updates['completed_by'] = null;
+            }
+            $milestone->update($updates);
+        }
 
         return back()->with('success', 'Milestone feedback saved.');
     }
@@ -166,14 +195,6 @@ class MilestoneController extends Controller
                 $user->supervisor()->value('id') ?? -1
             ),
             'org_admin' => $query->where('organization_id', $user->organization_id ?? -1),
-            'uni_admin' => $query->whereHas(
-                'student.program.department',
-                fn ($departmentQuery) => $departmentQuery->where(
-                    'university_id',
-                    $user->university_id ?? -1
-                )
-            ),
-            'system_admin' => $query,
             default => abort(403, 'You are not allowed to view milestones.'),
         };
     }

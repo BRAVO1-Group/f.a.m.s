@@ -2,16 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Attendance;
 use App\Models\Evaluation;
 use App\Models\Logbook;
 use App\Models\Organization;
 use App\Models\Placement;
-use App\Models\Program;
 use App\Models\Student;
 use App\Models\Supervisor;
 use App\Models\User;
 use App\Models\University;
+use App\Support\UniversityTenant;
 use Inertia\Inertia;
 
 class HomeController extends Controller
@@ -72,6 +71,13 @@ class HomeController extends Controller
 
     public function students()
     {
+        $user = auth()->user();
+        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
+        abort_unless(
+            in_array($role, ['supervisor', 'university_supervisor', 'org_admin', 'uni_admin'], true),
+            403
+        );
+
         $relations = [
             'user',
             'program.department.university',
@@ -82,18 +88,13 @@ class HomeController extends Controller
             'attendances',
         ];
 
-        $user = auth()->user();
-        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
         $programs = collect();
-        if (in_array($role, ['uni_admin', 'system_admin'], true)) {
-            $programQuery = Program::with('department')->where('status', 'active');
-            if ($role === 'uni_admin') {
-                $programQuery->whereHas(
-                    'department',
-                    fn ($query) => $query->where('university_id', $user->university_id)
-                );
-            }
-            $programs = $programQuery->orderBy('name')->get();
+        if ($role === 'uni_admin') {
+            $programs = UniversityTenant::programs($user)
+                ->with('department')
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get();
         }
 
         if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
@@ -112,8 +113,15 @@ class HomeController extends Controller
                 'attendances' => fn ($query) => $query->whereHas('placement', $assignedPlacement),
             ];
             $query = Student::with($relations)->whereHas('placements', $assignedPlacement);
+        } elseif ($role === 'uni_admin') {
+            $query = UniversityTenant::students($user)->with($relations);
+        } elseif ($role === 'org_admin') {
+            $query = Student::with($relations)->whereHas(
+                'placements',
+                fn ($placementQuery) => $placementQuery->where('organization_id', $user->organization_id ?? -1)
+            );
         } else {
-            $query = Student::with($relations);
+            abort(403);
         }
 
         $students = $query->latest()->get();
@@ -131,6 +139,12 @@ class HomeController extends Controller
     public function studentDetail(string $id)
     {
         $user = auth()->user();
+        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
+        abort_unless(
+            in_array($role, ['supervisor', 'university_supervisor', 'org_admin', 'uni_admin'], true),
+            403
+        );
+
         $relations = [
             'user',
             'program.department.university',
@@ -141,7 +155,6 @@ class HomeController extends Controller
             'attendances' => fn ($q) => $q->latest('attendance_date'),
             'evaluations.supervisor.user',
         ];
-        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
         if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
             $assignmentColumn = $role === 'university_supervisor'
                 ? 'university_supervisor_id'
@@ -162,8 +175,15 @@ class HomeController extends Controller
                 'evaluations.supervisor.user',
             ];
             $query = Student::with($relations)->whereHas('placements', $assignedPlacement);
+        } elseif ($role === 'uni_admin') {
+            $query = UniversityTenant::students($user)->with($relations);
+        } elseif ($role === 'org_admin') {
+            $query = Student::with($relations)->whereHas(
+                'placements',
+                fn ($placementQuery) => $placementQuery->where('organization_id', $user->organization_id ?? -1)
+            );
         } else {
-            $query = Student::with($relations);
+            abort(403);
         }
 
         $student = $query->where(function ($studentQuery) use ($id) {
@@ -180,18 +200,34 @@ class HomeController extends Controller
 
     public function supervisors()
     {
-        $this->authorizePermission(auth()->user(), 'supervisors:create');
+        $user = auth()->user();
+        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
+        abort_unless(in_array($role, ['uni_admin', 'org_admin'], true), 403);
+        $this->authorizePermission($user, 'supervisors:create');
 
-        $supervisors = Supervisor::with([
+        $supervisorQuery = Supervisor::with([
             'user',
             'organization',
             'university',
             'placements.student.user',
             'universityPlacements.student.user',
-        ])->latest()->get();
+        ]);
+        if ($role === 'uni_admin') {
+            $universityPlacements = UniversityTenant::placements($user);
+            $supervisorQuery->where(function ($query) use ($user, $universityPlacements) {
+                $query->where('university_id', UniversityTenant::idFor($user))
+                    ->orWhereIn('id', (clone $universityPlacements)
+                        ->whereNotNull('supervisor_id')
+                        ->select('supervisor_id'))
+                    ->orWhereIn('id', (clone $universityPlacements)
+                        ->whereNotNull('university_supervisor_id')
+                        ->select('university_supervisor_id'));
+            });
+        } elseif ($role === 'org_admin') {
+            $supervisorQuery->where('organization_id', $user->organization_id ?? -1);
+        }
+        $supervisors = $supervisorQuery->latest()->get();
 
-        $user = auth()->user();
-        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
         $organizationQuery = Organization::where('status', 'active');
         $universityQuery = University::where('status', 'active');
         if ($role === 'org_admin') {
@@ -212,25 +248,42 @@ class HomeController extends Controller
 
     public function placements()
     {
+        $user = auth()->user();
+        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
         abort_unless(
-            in_array(
-                DashboardController::primaryRole(auth()->user()->roles()->pluck('slug')),
-                ['org_admin', 'uni_admin', 'system_admin'],
-                true
-            ),
+            in_array($role, ['org_admin', 'uni_admin'], true),
             403
         );
 
-        $placements = Placement::with([
+        $placementsQuery = Placement::with([
             'student.user',
             'organization',
             'supervisor.user',
             'universitySupervisor.user',
             'logbooks',
-        ])->latest()->get();
+        ]);
+        $studentsQuery = Student::with('user', 'program.department.university');
+        $supervisorsQuery = Supervisor::with(['user', 'organization', 'university']);
+        if ($role === 'uni_admin') {
+            $placementsQuery->whereIn('id', UniversityTenant::placements($user)->select('id'));
+            $studentsQuery = UniversityTenant::students($user)
+                ->with('user', 'program.department.university');
+            $supervisorsQuery->where(function ($query) use ($user) {
+                $query->where('type', 'organization')
+                    ->orWhere('university_id', UniversityTenant::idFor($user));
+            });
+        } elseif ($role === 'org_admin') {
+            $placementsQuery->where('organization_id', $user->organization_id ?? -1);
+            $studentsQuery->whereHas(
+                'placements',
+                fn ($query) => $query->where('organization_id', $user->organization_id ?? -1)
+            );
+            $supervisorsQuery->where('organization_id', $user->organization_id ?? -1);
+        }
 
-        $students = Student::with('user', 'program.department.university')->get();
-        $supervisors = Supervisor::with(['user', 'organization', 'university'])->get();
+        $placements = $placementsQuery->latest()->get();
+        $students = $studentsQuery->get();
+        $supervisors = $supervisorsQuery->get();
         $organizations = Organization::where('status', 'active')->get();
 
         return Inertia::render('admin/placements', [
@@ -243,9 +296,13 @@ class HomeController extends Controller
 
     public function assignments()
     {
-        $this->authorizePermission(auth()->user(), 'supervisors:assign');
+        $user = auth()->user();
+        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
+        abort_unless($role === 'uni_admin', 403);
+        $this->authorizePermission($user, 'supervisors:assign');
 
-        $assignments = Placement::with([
+        $placementsQuery = UniversityTenant::placements($user);
+        $assignments = $placementsQuery->with([
             'student.user',
             'student.program.department.university',
             'organization',
@@ -255,8 +312,15 @@ class HomeController extends Controller
             'universitySupervisor.university',
         ])->latest()->get();
 
-        $students = Student::with('user')->get();
-        $supervisors = Supervisor::with(['user', 'organization', 'university'])->get();
+        $students = UniversityTenant::students($user)->with('user')->get();
+        $supervisors = Supervisor::with(['user', 'organization', 'university'])
+            ->where(function ($query) use ($user, $placementsQuery) {
+                $query->where('university_id', UniversityTenant::idFor($user))
+                    ->orWhereIn('id', (clone $placementsQuery)
+                        ->whereNotNull('supervisor_id')
+                        ->select('supervisor_id'));
+            })
+            ->get();
 
         return Inertia::render('admin/assignments', [
             'assignments' => $assignments,
@@ -367,6 +431,11 @@ class HomeController extends Controller
     {
         $user = auth()->user();
         $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
+        abort_unless(
+            in_array($role, ['supervisor', 'university_supervisor', 'org_admin', 'uni_admin'], true),
+            403
+        );
+
         $query = Evaluation::with([
             'student.user',
             'supervisor.user',
@@ -380,10 +449,19 @@ class HomeController extends Controller
                 $assignmentColumn,
                 $user->supervisor()->value('id') ?? -1
             )->select('id'));
+        } elseif ($role === 'uni_admin') {
+            $query->whereIn('student_id', UniversityTenant::students($user)->select('id'));
+        } elseif ($role === 'org_admin') {
+            $query->whereHas(
+                'placement',
+                fn ($placementQuery) => $placementQuery->where('organization_id', $user->organization_id ?? -1)
+            );
         }
         $evaluations = $query->latest()->get();
 
-        $studentQuery = Student::with('user', 'placements.organization');
+        $studentQuery = $role === 'uni_admin'
+            ? UniversityTenant::students($user)->with('user', 'placements.organization')
+            : Student::with('user', 'placements.organization');
         if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
             $assignmentColumn = $role === 'university_supervisor'
                 ? 'university_supervisor_id'
@@ -392,6 +470,11 @@ class HomeController extends Controller
                 $assignmentColumn,
                 $user->supervisor()->value('id') ?? -1
             )->select('student_id'));
+        } elseif ($role === 'org_admin') {
+            $studentQuery->whereHas(
+            'placements',
+            fn ($placementQuery) => $placementQuery->where('organization_id', $user->organization_id ?? -1)
+            );
         }
         $cohort = $studentQuery->get()->map(fn ($s) => [
             'studentId' => (string) $s->id,
@@ -437,14 +520,22 @@ class HomeController extends Controller
             ]);
         }
 
-        $totalStudents = Student::count();
-        $totalPlacements = Placement::count();
-        $activePlacements = Placement::where('status', 'active')->count();
-        $totalLogbooks = Logbook::count();
-        $approvedLogbooks = Logbook::where('status', 'approved')->count();
-        $submittedLogbooks = Logbook::where('status', 'submitted')->count();
-        $totalSupervisors = Supervisor::count();
-        $avgHours = Logbook::avg('hours_worked') ?? 8.0;
+        abort_unless(in_array($role, ['uni_admin', 'org_admin'], true), 403);
+        $placements = $role === 'uni_admin'
+            ? UniversityTenant::placements($user)
+            : Placement::where('organization_id', $user->organization_id ?? -1);
+        $placementIds = (clone $placements)->pluck('id');
+        $logbooks = Logbook::whereIn('placement_id', $placementIds);
+        $totalStudents = (clone $placements)->distinct('student_id')->count('student_id');
+        $totalPlacements = (clone $placements)->count();
+        $activePlacements = (clone $placements)->where('status', 'active')->count();
+        $totalLogbooks = (clone $logbooks)->count();
+        $approvedLogbooks = (clone $logbooks)->where('status', 'approved')->count();
+        $submittedLogbooks = (clone $logbooks)->where('status', 'submitted')->count();
+        $totalSupervisors = $role === 'uni_admin'
+            ? UniversityTenant::supervisors($user)->count()
+            : Supervisor::where('organization_id', $user->organization_id ?? -1)->count();
+        $avgHours = (clone $logbooks)->avg('hours_worked') ?? 8.0;
 
         return Inertia::render('reports', [
             'stats' => [

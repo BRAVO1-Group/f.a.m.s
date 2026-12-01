@@ -64,13 +64,14 @@ type MilestonePageProps = {
   role: string;
 };
 
-type Filter = "all" | "in_progress" | "completed" | "upcoming";
+type Filter = "all" | "in_progress" | "pending_review" | "completed" | "upcoming";
 
 export default function MilestonesPage() {
   const { props } = usePage<MilestonePageProps>();
   const { role } = useAppUser();
   const isSupervisor =
     role === "supervisor" || role === "university_supervisor" || role === "org_admin";
+  const isHostSupervisor = role === "supervisor";
   const data = props.milestones;
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedStudent, setSelectedStudent] = useState<string>("all");
@@ -111,9 +112,9 @@ export default function MilestonesPage() {
   const filtered = useMemo(() => {
     if (filter === "all") return scopedData;
     if (filter === "in_progress") return scopedData.filter((m) => m.status === "in_progress");
+    if (filter === "pending_review") return scopedData.filter((m) => m.status === "under_review");
     if (filter === "completed") return scopedData.filter((m) => m.status === "completed");
-    if (filter === "upcoming")
-      return scopedData.filter((m) => m.status === "not_started" || m.status === "under_review");
+    if (filter === "upcoming") return scopedData.filter((m) => m.status === "not_started");
     return scopedData;
   }, [scopedData, filter]);
 
@@ -192,8 +193,14 @@ export default function MilestonesPage() {
       {
         preserveScroll: true,
         onSuccess: () => {
+          const requestedChanges =
+            !markCompleted && isHostSupervisor && reviewMilestone.status === "under_review";
           toast.success(
-            markCompleted ? "Milestone signed off & completed" : "Supervisor feedback saved",
+            markCompleted
+              ? "Milestone confirmed"
+              : requestedChanges
+                ? "Changes requested from the student"
+                : "Supervisor feedback saved",
           );
           setReviewMilestone(null);
           setFeedbackDraft("");
@@ -379,6 +386,13 @@ export default function MilestonesPage() {
               In Progress ({scopedData.filter((m) => m.status === "in_progress").length})
             </TabsTrigger>
             <TabsTrigger
+              value="pending_review"
+              className="w-full px-2 text-xs md:w-auto md:px-3 md:text-sm"
+            >
+              Awaiting Confirmation (
+              {scopedData.filter((m) => m.status === "under_review").length})
+            </TabsTrigger>
+            <TabsTrigger
               value="completed"
               className="w-full px-2 text-xs md:w-auto md:px-3 md:text-sm"
             >
@@ -419,6 +433,7 @@ export default function MilestonesPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         {filtered.map((item) => {
           const isCompleted = item.status === "completed";
+          const isPendingReview = item.status === "under_review";
           const isInProgress = item.status === "in_progress";
 
           return (
@@ -434,8 +449,24 @@ export default function MilestonesPage() {
                     </span>
                     <CardTitle className="mt-1 text-lg font-semibold">{item.title}</CardTitle>
                   </div>
-                  <Badge variant={isCompleted ? "secondary" : isInProgress ? "default" : "outline"}>
-                    {isCompleted ? "Completed" : isInProgress ? "Active Sprint" : "Upcoming"}
+                  <Badge
+                    variant={
+                      isCompleted
+                        ? "secondary"
+                        : isPendingReview
+                          ? "outline"
+                          : isInProgress
+                            ? "default"
+                            : "outline"
+                    }
+                  >
+                    {isCompleted
+                      ? "Host Confirmed"
+                      : isPendingReview
+                        ? "Awaiting Host Confirmation"
+                        : isInProgress
+                          ? "Active Sprint"
+                          : "Upcoming"}
                   </Badge>
                 </div>
                 <div className="flex items-center gap-2 pt-1 text-xs text-muted-foreground">
@@ -493,7 +524,10 @@ export default function MilestonesPage() {
                         </>
                       );
 
-                      return role !== "student" ? (
+                      const canToggleTask =
+                        role === "student" && !isPendingReview && !isCompleted;
+
+                      return !canToggleTask ? (
                         <div
                           key={task.id}
                           className="flex w-full items-start gap-2.5 text-left text-xs"
@@ -531,14 +565,18 @@ export default function MilestonesPage() {
                   <div className="flex justify-end pt-1">
                     <Button
                       size="sm"
-                      variant={isCompleted ? "outline" : "default"}
+                      variant={isCompleted || !isPendingReview ? "outline" : "default"}
                       className="text-xs"
                       onClick={() => {
                         setReviewMilestone(item);
                         setFeedbackDraft(item.supervisor_feedback ?? "");
                       }}
                     >
-                      {isCompleted ? "Edit Feedback" : "Sign Off / Feedback"}
+                      {isCompleted
+                        ? "Edit Feedback"
+                        : isPendingReview && isHostSupervisor
+                          ? "Review Completion"
+                          : "Give Feedback"}
                     </Button>
                   </div>
                 )}
@@ -560,7 +598,11 @@ export default function MilestonesPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Milestone Sign-Off & Feedback</DialogTitle>
+            <DialogTitle>
+              {reviewMilestone?.status === "under_review"
+                ? "Confirm Milestone Completion"
+                : "Milestone Feedback"}
+            </DialogTitle>
             <DialogDescription>{reviewMilestone?.title}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -577,11 +619,15 @@ export default function MilestonesPage() {
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => handleSaveFeedback(false)}>
-              Save Feedback
+              {isHostSupervisor && reviewMilestone?.status === "under_review"
+                ? "Request Changes"
+                : "Save Feedback"}
             </Button>
-            <Button type="button" onClick={() => handleSaveFeedback(true)}>
-              Sign Off & Complete
-            </Button>
+            {isHostSupervisor && reviewMilestone?.status === "under_review" && (
+              <Button type="button" onClick={() => handleSaveFeedback(true)}>
+                Confirm Completion
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

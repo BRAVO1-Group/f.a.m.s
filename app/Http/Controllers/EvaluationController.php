@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Evaluation;
 use App\Models\Student;
+use App\Support\UniversityTenant;
 use Illuminate\Http\Request;
 
 class EvaluationController extends Controller
@@ -38,6 +39,14 @@ class EvaluationController extends Controller
 
         $user = $request->user();
         $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
+        abort_unless(
+            in_array($role, ['supervisor', 'university_supervisor', 'org_admin', 'uni_admin'], true),
+            403
+        );
+        if ($role === 'uni_admin') {
+            UniversityTenant::assertStudent($user, $student);
+        }
+
         $placements = $student->placements()->latest();
         if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
             $assignmentColumn = $role === 'university_supervisor'
@@ -47,9 +56,11 @@ class EvaluationController extends Controller
                 $assignmentColumn,
                 $user->supervisor()->value('id') ?? -1
             );
+        } elseif ($role === 'org_admin') {
+            $placements->where('organization_id', $user->organization_id ?? -1);
         }
         $activePlacement = $placements->first();
-        if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
+        if (in_array($role, ['supervisor', 'university_supervisor', 'org_admin'], true)) {
             abort_if(! $activePlacement, 404, 'Student is not assigned to you.');
         }
 
@@ -138,10 +149,30 @@ class EvaluationController extends Controller
         abort_unless($hasPermission, 403, 'You are not allowed to grade assessments.');
 
         if (! $evaluation) {
+            abort_unless(
+                DashboardController::primaryRole($user->roles()->pluck('slug')) !== 'system_admin',
+                403,
+                'System administrators cannot access university assessments.'
+            );
             return;
         }
 
         $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
+        abort_unless($role !== 'system_admin', 403, 'System administrators cannot access university assessments.');
+        if ($role === 'uni_admin') {
+            abort_unless(
+                UniversityTenant::students($user)->whereKey($evaluation->student_id)->exists(),
+                404
+            );
+        } elseif ($role === 'org_admin') {
+            abort_unless(
+                $evaluation->placement()
+                    ->where('organization_id', $user->organization_id ?? -1)
+                    ->exists(),
+                404
+            );
+        }
+
         if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
             $assignmentColumn = $role === 'university_supervisor'
                 ? 'university_supervisor_id'

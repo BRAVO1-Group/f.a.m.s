@@ -153,19 +153,7 @@ class RolePermissionSeeder extends Seeder
             ],
 
             'system_admin' => [
-                'logs:create',
-                'logs:approve',
-                'logs:override',
-                'attendance:record',
-                'attendance:audit',
-                'milestones:track',
-                'milestones:certify',
-                'assessments:grade',
-                'assessments:view_all',
-                'supervisors:create',
-                'supervisors:assign',
                 'rbac:manage',
-                'accreditation:export',
             ],
         ];
 

@@ -1,86 +1,79 @@
 <?php
 
 namespace App\Http\Controllers;
-use Illuminate\Http\Request;
+
+use App\Models\Role;
 use App\Models\University;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class UniversityController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        $this->authorizeManagement();
-        $universities = University::withCount('departments')->get()->latest();
-        return Inertia::render('admin/universities', compact('universities'));
+        $this->authorizeSystemManagement($request);
+
+        return Inertia::render('admin/universities', [
+            'universities' => University::withCount(['departments', 'admins'])
+                ->latest()
+                ->get(),
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        $this->authorizeManagement();
-        return Inertia::render('admin/universities/create');
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        $this->authorizeManagement();
-        //
+        $this->authorizeSystemManagement($request);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'code' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('universities', 'code')],
+            'email' => ['nullable', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'website' => ['nullable', 'url', 'max:255'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'country' => ['required', 'string', 'max:100'],
+            'admin_name' => ['required', 'string', 'max:255'],
+            'admin_email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'admin_password' => ['required', 'string', 'min:12', 'confirmed'],
+        ]);
+
+        DB::transaction(function () use ($validated) {
+            $university = University::create([
+                'name' => $validated['name'],
+                'code' => strtoupper($validated['code']),
+                'email' => $validated['email'] ?? null,
+                'phone' => $validated['phone'] ?? null,
+                'website' => $validated['website'] ?? null,
+                'address' => $validated['address'] ?? null,
+                'country' => $validated['country'],
+                'status' => 'active',
+            ]);
+
+            $admin = User::create([
+                'name' => $validated['admin_name'],
+                'email' => $validated['admin_email'],
+                'password' => $validated['admin_password'],
+                'university_id' => $university->id,
+                'email_verified_at' => now(),
+            ]);
+
+            $roleId = Role::where('slug', 'uni_admin')->value('id');
+            abort_unless($roleId, 500, 'University administrator role is not configured.');
+            $admin->roles()->attach($roleId);
+        });
+
+        return back()->with('success', 'University workspace and administrator created.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        $this->authorizeManagement();
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        $this->authorizeManagement();
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        $this->authorizeManagement();
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        $this->authorizeManagement();
-        //
-    }
-
-    private function authorizeManagement(): void
+    private function authorizeSystemManagement(Request $request): void
     {
         abort_unless(
-            in_array(
-                DashboardController::primaryRole(auth()->user()->roles()->pluck('slug')),
-                ['uni_admin', 'system_admin'],
-                true
-            ),
+            DashboardController::primaryRole($request->user()->roles()->pluck('slug')) === 'system_admin',
             403,
-            'You are not allowed to manage universities.'
+            'Only the system administrator can manage university workspaces.'
         );
     }
 }

@@ -46,9 +46,113 @@ import {
   type MockInternship,
 } from "@/lib/mock-data";
 
+type ServerPlacement = {
+  id: string | number;
+  student_id: string | number;
+  organization_id: string | number;
+  supervisor_id?: string | number | null;
+  description?: string | null;
+  organization?: { industry?: string | null };
+  start_date?: string | null;
+  end_date?: string | null;
+  status?: string | null;
+  days_per_week?: number | null;
+  duration_months?: number | null;
+  required_days?: number | null;
+};
+
+function parseDateOnly(value: string): Date | null {
+  if (!value) return null;
+
+  const [yearPart, monthPart, dayPart] = value.split("-");
+  if (!yearPart || !monthPart || !dayPart) return null;
+
+  const year = Number(yearPart);
+  const month = Number(monthPart);
+  const day = Number(dayPart);
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return null;
+
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+function calculateEndDate(startDate: string, durationMonths: number): string {
+  const start = parseDateOnly(startDate);
+  if (!start || !Number.isInteger(durationMonths) || durationMonths < 1) return "";
+
+  const targetMonth = start.getUTCMonth() + durationMonths;
+  const targetYear = start.getUTCFullYear() + Math.floor(targetMonth / 12);
+  const monthIndex = targetMonth % 12;
+  const day = Math.min(
+    start.getUTCDate(),
+    new Date(Date.UTC(targetYear, monthIndex + 1, 0)).getUTCDate(),
+  );
+  const end = new Date(Date.UTC(targetYear, monthIndex, day));
+  return end.toISOString().slice(0, 10);
+}
+
+function calculateRequiredDays(startDate: string, endDate: string, daysPerWeek: number): number {
+  const start = parseDateOnly(startDate);
+  const end = parseDateOnly(endDate);
+  if (!start || !end || !Number.isInteger(daysPerWeek) || daysPerWeek < 1 || daysPerWeek > 7) {
+    return 0;
+  }
+
+  const calendarDays = Math.floor((end.getTime() - start.getTime()) / 86400000);
+  return calendarDays > 0 ? Math.round((calendarDays * daysPerWeek) / 7) : 0;
+}
+
+function inferDurationMonths(startDate: string, endDate: string): number {
+  const start = parseDateOnly(startDate);
+  const end = parseDateOnly(endDate);
+  if (!start || !end) return 3;
+
+  const calendarDays = Math.floor((end.getTime() - start.getTime()) / 86400000);
+  return Math.max(1, Math.round(calendarDays / 30.436875));
+}
+
+function toMockPlacement(placement: ServerPlacement): MockInternship {
+  const startDate = placement.start_date
+    ? String(placement.start_date).slice(0, 10)
+    : new Date().toISOString().slice(0, 10);
+  const endDate = placement.end_date
+    ? String(placement.end_date).slice(0, 10)
+    : calculateEndDate(startDate, placement.duration_months ?? 3);
+  const daysPerWeek = placement.days_per_week ?? 5;
+  const durationMonths = placement.duration_months ?? inferDurationMonths(startDate, endDate);
+
+  return {
+    id: String(placement.id),
+    student_id: String(placement.student_id),
+    organization_id: String(placement.organization_id),
+    supervisor_id: placement.supervisor_id ? String(placement.supervisor_id) : "",
+    position: placement.description || "Software Engineering Intern",
+    department: placement.organization?.industry || "Engineering",
+    start_date: startDate,
+    end_date: endDate,
+    days_per_week: daysPerWeek,
+    duration_months: durationMonths,
+    required_days:
+      placement.required_days ?? calculateRequiredDays(startDate, endDate, daysPerWeek),
+    status:
+      placement.status === "completed" || placement.status === "pending"
+        ? placement.status
+        : "active",
+  };
+}
+
 export default function AdminPage() {
   const { props } = usePage<{
-    placements?: any[];
+    placements?: ServerPlacement[];
     students?: any[];
     supervisors?: any[];
     organizations?: any[];
@@ -70,18 +174,7 @@ export default function AdminPage() {
 
   const [placementsList, setPlacementsList] = useState<MockInternship[]>(() => {
     if (props.placements !== undefined) {
-      return props.placements.map((p: any) => ({
-        id: String(p.id),
-        student_id: String(p.student_id),
-        organization_id: String(p.organization_id),
-        supervisor_id: p.supervisor_id ? String(p.supervisor_id) : "",
-        position: p.description || "Software Engineering Intern",
-        department: p.organization?.industry || "Engineering",
-        start_date: p.start_date ? String(p.start_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
-        end_date: p.end_date ? String(p.end_date).slice(0, 10) : new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10),
-        status: p.status || "active",
-        required_days: 60,
-      }));
+      return props.placements.map(toMockPlacement);
     }
     return getStoredInternships();
   });
@@ -96,6 +189,10 @@ export default function AdminPage() {
 
   const [savingOrg, setSavingOrg] = useState(false);
   const [savingPlace, setSavingPlace] = useState(false);
+  const initialStartDate = new Date().toISOString().slice(0, 10);
+  const initialDaysPerWeek = 5;
+  const initialDurationMonths = 3;
+  const initialEndDate = calculateEndDate(initialStartDate, initialDurationMonths);
   const [org, setOrg] = useState<Omit<MockOrganization, "id">>({
     name: "",
     industry: "",
@@ -109,25 +206,20 @@ export default function AdminPage() {
     supervisor_id: "",
     position: "",
     department: "",
-    start_date: new Date().toISOString().slice(0, 10),
-    end_date: new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10),
-    required_days: 60,
+    start_date: initialStartDate,
+    end_date: initialEndDate,
+    days_per_week: initialDaysPerWeek,
+    duration_months: initialDurationMonths,
+    required_days: calculateRequiredDays(
+      initialStartDate,
+      initialEndDate,
+      initialDaysPerWeek,
+    ),
   });
 
   useEffect(() => {
     if (props.placements !== undefined) {
-      const serverPlacements: MockInternship[] = props.placements.map((p: any) => ({
-        id: String(p.id),
-        student_id: String(p.student_id),
-        organization_id: String(p.organization_id),
-        supervisor_id: p.supervisor_id ? String(p.supervisor_id) : "",
-        position: p.description || "Software Engineering Intern",
-        department: p.organization?.industry || "Engineering",
-        start_date: p.start_date ? String(p.start_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
-        end_date: p.end_date ? String(p.end_date).slice(0, 10) : new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10),
-        status: p.status || "active",
-        required_days: 60,
-      }));
+      const serverPlacements = props.placements.map(toMockPlacement);
       setPlacementsList(serverPlacements);
     }
   }, [props.placements]);
@@ -211,6 +303,9 @@ export default function AdminPage() {
 
   function openEditPlacement(item: MockInternship) {
     setEditingPlaceId(item.id);
+    const daysPerWeek = item.days_per_week ?? 5;
+    const durationMonths = item.duration_months ?? inferDurationMonths(item.start_date, item.end_date);
+    const endDate = calculateEndDate(item.start_date, durationMonths);
     setPlace({
       student_id: item.student_id,
       organization_id: item.organization_id,
@@ -218,16 +313,24 @@ export default function AdminPage() {
       position: item.position ?? "",
       department: item.department ?? "",
       start_date: item.start_date,
-      end_date: item.end_date,
-      required_days: item.required_days ?? 60,
+      end_date: endDate,
+      days_per_week: daysPerWeek,
+      duration_months: durationMonths,
+      required_days: calculateRequiredDays(item.start_date, endDate, daysPerWeek),
     });
     setPlaceOpen(true);
   }
 
   async function createPlacement() {
-    if (!place.student_id || !place.organization_id || !place.position.trim()) {
+    if (
+      !place.student_id ||
+      !place.organization_id ||
+      !place.position.trim() ||
+      !place.days_per_week ||
+      !place.duration_months
+    ) {
       toast.warning("Empty Form Warning", {
-        description: "Please select a Student, Host Organization, and enter the Internship Position.",
+        description: "Complete the student, organization, position, and placement schedule fields.",
       });
       return;
     }
@@ -239,6 +342,8 @@ export default function AdminPage() {
       supervisor_id: place.supervisor_id || null,
       start_date: place.start_date,
       end_date: place.end_date,
+      days_per_week: place.days_per_week,
+      duration_months: place.duration_months,
       status: "active",
       description: `${place.position} - ${place.department}`,
     };
@@ -681,27 +786,90 @@ export default function AdminPage() {
               onChange={(v) => setPlace({ ...place, position: v })}
             />
             <div className="space-y-1.5">
-              <Label>Required days</Label>
+              <Label>Days worked per week</Label>
               <Input
                 type="number"
-                value={place.required_days}
-                onChange={(e) => setPlace({ ...place, required_days: Number(e.target.value) })}
+                min={1}
+                max={7}
+                step={1}
+                required
+                value={place.days_per_week ?? ""}
+                onChange={(e) => {
+                  const daysPerWeek = Number(e.target.value);
+                  setPlace({
+                    ...place,
+                    days_per_week: daysPerWeek,
+                    required_days: calculateRequiredDays(
+                      place.start_date,
+                      place.end_date,
+                      daysPerWeek,
+                    ),
+                  });
+                }}
               />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Duration (months)</Label>
+              <Input
+                type="number"
+                min={1}
+                max={60}
+                step={1}
+                required
+                value={place.duration_months ?? ""}
+                onChange={(e) => {
+                  const durationMonths = Number(e.target.value);
+                  const endDate = calculateEndDate(place.start_date, durationMonths);
+                  setPlace({
+                    ...place,
+                    duration_months: durationMonths,
+                    end_date: endDate,
+                    required_days: calculateRequiredDays(
+                      place.start_date,
+                      endDate,
+                      place.days_per_week ?? 0,
+                    ),
+                  });
+                }}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Total workdays</Label>
+              <Input type="number" readOnly value={place.required_days} />
+              <p className="text-xs text-muted-foreground">
+                Calculated from elapsed calendar weeks and rounded to a whole day.
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label>Start date</Label>
               <Input
                 type="date"
+                required
                 value={place.start_date}
-                onChange={(e) => setPlace({ ...place, start_date: e.target.value })}
+                onChange={(e) => {
+                  const startDate = e.target.value;
+                  const endDate = calculateEndDate(startDate, place.duration_months ?? 0);
+                  setPlace({
+                    ...place,
+                    start_date: startDate,
+                    end_date: endDate,
+                    required_days: calculateRequiredDays(
+                      startDate,
+                      endDate,
+                      place.days_per_week ?? 0,
+                    ),
+                  });
+                }}
               />
             </div>
             <div className="space-y-1.5">
               <Label>End date</Label>
               <Input
                 type="date"
+                readOnly
+                required
                 value={place.end_date}
-                onChange={(e) => setPlace({ ...place, end_date: e.target.value })}
+                className="read-only:cursor-not-allowed read-only:bg-muted/50"
               />
             </div>
           </div>

@@ -67,6 +67,8 @@ export type MockInternship = {
   start_date: string;
   end_date: string;
   required_days: number;
+  days_per_week?: number;
+  duration_months?: number;
   status: "active" | "completed" | "pending";
 };
 

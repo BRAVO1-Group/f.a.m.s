@@ -12,6 +12,9 @@ class Attendance extends Model
         'attendance_date',
         'check_in',
         'check_out',
+        'verification_status',
+        'reviewed_by',
+        'reviewed_at',
     ];
 
     protected function casts(): array
@@ -20,11 +23,17 @@ class Attendance extends Model
             'attendance_date' => 'date',
             'check_in' => 'datetime',
             'check_out' => 'datetime',
+            'reviewed_at' => 'datetime',
         ];
     }
 
     public function placement(): BelongsTo
     {
         return $this->belongsTo(Placement::class);
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 }

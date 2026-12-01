@@ -6,16 +6,27 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\Supervisor;
 use App\Models\User;
+use App\Support\UniversityTenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 
 class SupervisorController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $role = DashboardController::primaryRole($request->user()->roles()->pluck('slug'));
+        abort_unless(in_array($role, ['uni_admin', 'org_admin'], true), 403);
+        $supervisors = Supervisor::with(['user', 'organization', 'university']);
+        if ($role === 'uni_admin') {
+            $supervisors = UniversityTenant::supervisors($request->user())
+                ->with(['user', 'organization', 'university']);
+        } else {
+            $supervisors->where('organization_id', $request->user()->organization_id ?? -1);
+        }
+
         return response()->json([
-            'supervisors' => Supervisor::with(['user', 'organization', 'university'])->latest()->get(),
+            'supervisors' => $supervisors->latest()->get(),
         ]);
     }
 
@@ -136,12 +147,14 @@ class SupervisorController extends Controller
         ?int $universityId
     ): void {
         $user = $request->user();
+        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
+        abort_unless(in_array($role, ['uni_admin', 'org_admin'], true), 403);
+
         $canCreate = $user->roles()
             ->whereHas('permissions', fn ($query) => $query->where('slug', 'supervisors:create'))
             ->exists();
         abort_unless($canCreate, 403, 'You are not allowed to manage supervisor accounts.');
 
-        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
         if ($role === 'org_admin') {
             abort_unless(
                 $type === 'organization'
@@ -159,6 +172,10 @@ class SupervisorController extends Controller
                 403,
                 'You can manage only supervisors from your university.'
             );
+        }
+
+        if ($role === 'uni_admin' && $type !== 'university') {
+            abort(403, 'University administrators can manage only their university supervisors.');
         }
     }
 }

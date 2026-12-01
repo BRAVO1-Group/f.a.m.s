@@ -15,6 +15,9 @@ class Placement extends Model
         'university_supervisor_id',
         'start_date',
         'end_date',
+        'days_per_week',
+        'duration_months',
+        'required_days',
         'status',
         'description',
     ];

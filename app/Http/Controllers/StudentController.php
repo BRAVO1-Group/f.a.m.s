@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Program;
 use App\Models\Role;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\UniversityTenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -14,15 +14,20 @@ class StudentController extends Controller
     public function index()
     {
         $this->authorizeManagement();
+        $user = auth()->user();
 
         return response()->json([
-            'students' => Student::with(['user', 'program', 'placements.organization'])->latest()->get(),
+            'students' => UniversityTenant::students($user)
+                ->with(['user', 'program', 'placements.organization'])
+                ->latest()
+                ->get(),
         ]);
     }
 
     public function store(Request $request)
     {
         $this->authorizeManagement();
+        $user = $request->user();
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -30,16 +35,23 @@ class StudentController extends Controller
             'student_number' => ['required', 'string', 'max:100'],
             'phone' => ['nullable', 'string', 'max:50'],
             'year_of_study' => ['nullable', 'integer', 'min:1', 'max:6'],
-            'program_id' => ['nullable', 'exists:programs,id'],
+            'program_id' => ['required', 'exists:programs,id'],
             'status' => ['nullable', 'string', 'max:50'],
         ]);
+        abort_unless(
+            UniversityTenant::programs($user)->whereKey($validated['program_id'])->exists(),
+            422,
+            'Select a program from your university workspace.'
+        );
 
-        $student = DB::transaction(function () use ($validated) {
+        $universityId = UniversityTenant::idFor($user);
+        $student = DB::transaction(function () use ($validated, $universityId) {
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => 'InternTrack@2026!',
                 'email_verified_at' => now(),
+                'university_id' => $universityId,
             ]);
 
             $roleId = Role::where('slug', 'student')->value('id');
@@ -47,11 +59,9 @@ class StudentController extends Controller
                 $user->roles()->syncWithoutDetaching([$roleId]);
             }
 
-            $programId = $validated['program_id'] ?? Program::query()->value('id');
-
             return Student::create([
                 'user_id' => $user->id,
-                'program_id' => $programId,
+                'program_id' => $validated['program_id'],
                 'student_number' => $validated['student_number'],
                 'phone' => $validated['phone'] ?? null,
                 'year_of_study' => $validated['year_of_study'] ?? 3,
@@ -68,7 +78,10 @@ class StudentController extends Controller
     {
         $this->authorizeManagement();
 
-        $student = Student::with('user')->findOrFail($id);
+        $student = UniversityTenant::students($request->user())
+            ->with('user')
+            ->whereKey($id)
+            ->firstOrFail();
 
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
@@ -104,7 +117,9 @@ class StudentController extends Controller
     {
         $this->authorizeManagement();
 
-        $student = Student::findOrFail($id);
+        $student = UniversityTenant::students($request->user())
+            ->whereKey($id)
+            ->firstOrFail();
         $student->delete();
 
         return $request->wantsJson()
@@ -117,7 +132,7 @@ class StudentController extends Controller
         abort_unless(
             in_array(
                 DashboardController::primaryRole(auth()->user()->roles()->pluck('slug')),
-                ['uni_admin', 'system_admin'],
+                ['uni_admin'],
                 true
             ),
             403,

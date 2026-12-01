@@ -12,12 +12,7 @@ import {
 } from "@/lib/mock-data";
 
 export type AppRole =
-  | "student"
-  | "supervisor"
-  | "university_supervisor"
-  | "org_admin"
-  | "uni_admin"
-  | "system_admin";
+  "student" | "supervisor" | "university_supervisor" | "org_admin" | "uni_admin" | "system_admin";
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   student: "Student",
@@ -53,8 +48,7 @@ export const ROLE_TIERS: Record<
   university_supervisor: {
     tier: 3,
     level: "Tier 3: University Supervisor",
-    description:
-      "Reviews and grades only students assigned to the university supervisor",
+    description: "Reviews and grades only students assigned to the university supervisor",
     color: "border-border bg-muted text-foreground",
   },
   org_admin: {
@@ -73,8 +67,9 @@ export const ROLE_TIERS: Record<
   },
   system_admin: {
     tier: 5,
-    level: "Tier 5: System Super Administrator",
-    description: "Full root access, tenant configuration, cryptographic log certification",
+    level: "Platform Super Administrator",
+    description:
+      "Creates and governs isolated university workspaces without handling their student records",
     color: "border-border bg-muted text-foreground",
   },
 };

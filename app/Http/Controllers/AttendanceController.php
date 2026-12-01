@@ -18,6 +18,7 @@ class AttendanceController extends Controller
             'placement.organization',
             'placement.supervisor.user',
             'placement.universitySupervisor.user',
+            'reviewer',
         ]);
 
         match ($role) {
@@ -53,7 +54,7 @@ class AttendanceController extends Controller
                     $user->university_id ?? -1
                 )
             ),
-            'system_admin' => null,
+            'system_admin' => abort(403, 'System administrators manage university workspaces, not student attendance.'),
             default => abort(403, 'You are not allowed to view attendance records.'),
         };
 
@@ -63,6 +64,9 @@ class AttendanceController extends Controller
                 'attendance_date' => $entry->attendance_date->toDateString(),
                 'check_in' => $entry->check_in->toIso8601String(),
                 'check_out' => $entry->check_out?->toIso8601String(),
+                'verification_status' => $entry->verification_status,
+                'reviewed_at' => $entry->reviewed_at?->toIso8601String(),
+                'reviewer_name' => $entry->reviewer?->name,
                 'placement' => [
                     'student' => $entry->placement->student ? [
                         'user' => $entry->placement->student->user
@@ -75,6 +79,7 @@ class AttendanceController extends Controller
                 ],
             ]),
             'canRecordAttendance' => $role === 'student',
+            'canVerifyAttendance' => $role === 'supervisor',
             'today' => now()->toDateString(),
         ]);
     }
@@ -107,9 +112,55 @@ class AttendanceController extends Controller
         abort_unless($attendance->placement_id === $placement->id, 404);
         abort_if($attendance->check_out, 422, 'This attendance record is already checked out.');
 
-        $attendance->update(['check_out' => now()]);
+        $attendance->update([
+            'check_out' => now(),
+            'verification_status' => 'pending',
+            'reviewed_by' => null,
+            'reviewed_at' => null,
+        ]);
 
         return back()->with('success', 'Checked out successfully.');
+    }
+
+    public function verify(Request $request, Attendance $attendance)
+    {
+        $user = $request->user();
+        abort_unless(
+            DashboardController::primaryRole($user->roles()->pluck('slug')) === 'supervisor',
+            403,
+            'Only host field supervisors can verify attendance.'
+        );
+
+        abort_unless(
+            $attendance->placement()->where(
+                'supervisor_id',
+                $user->supervisor()->value('id') ?? -1
+            )->exists(),
+            404
+        );
+        abort_unless($attendance->check_out, 422, 'The student must check out before attendance review.');
+        abort_unless(
+            $attendance->verification_status === 'pending',
+            422,
+            'This attendance record has already been reviewed.'
+        );
+
+        $validated = $request->validate([
+            'decision' => ['required', 'in:approved,rejected'],
+        ]);
+
+        $attendance->update([
+            'verification_status' => $validated['decision'],
+            'reviewed_by' => $user->id,
+            'reviewed_at' => now(),
+        ]);
+
+        return back()->with(
+            'success',
+            $validated['decision'] === 'approved'
+                ? 'Attendance confirmed.'
+                : 'Attendance rejected.'
+        );
     }
 
     private function activeStudentPlacement(Request $request): Placement
