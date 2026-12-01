@@ -334,7 +334,7 @@ export type Database = {
     };
     Enums: {
       activity_status: "draft" | "submitted" | "approved" | "needs_correction";
-      app_role: "student" | "supervisor" | "org_admin" | "uni_admin" | "system_admin";
+      app_role: "student" | "supervisor" | "university_supervisor" | "org_admin" | "uni_admin" | "system_admin";
       internship_status: "pending" | "active" | "completed" | "terminated";
     };
     CompositeTypes: {
@@ -458,7 +458,7 @@ export const Constants = {
   public: {
     Enums: {
       activity_status: ["draft", "submitted", "approved", "needs_correction"],
-      app_role: ["student", "supervisor", "org_admin", "uni_admin", "system_admin"],
+      app_role: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
       internship_status: ["pending", "active", "completed", "terminated"],
     },
   },

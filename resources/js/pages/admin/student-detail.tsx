@@ -287,7 +287,7 @@ export default function StudentDetailPage() {
       action: "Verified Daily Workplace Attendance Shift",
       target: `${student.name} · ${student.todayCheckIn} – ${student.todayCheckOut}`,
       category: "attendance",
-      scopes: ["student", "supervisor", "org_admin", "uni_admin", "system_admin"],
+      scopes: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
     });
     toast.success(`Shift verified for ${student.name}`);
   }
@@ -344,7 +344,7 @@ export default function StudentDetailPage() {
           : "Returned Logbook Entry for Revision",
       target: `${student.name} · ${act.title}`,
       category: "logbook",
-      scopes: ["student", "supervisor", "org_admin", "uni_admin", "system_admin"],
+      scopes: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
     });
 
     toast.success(
@@ -414,7 +414,7 @@ export default function StudentDetailPage() {
       action: `Submitted ${gradingForm.period} Field Mentor Grading Form`,
       target: `${student.name} · Grade: ${letter} (${score}/5.0)`,
       category: "supervision",
-      scopes: ["student", "supervisor", "org_admin", "uni_admin", "system_admin"],
+      scopes: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
     });
 
     toast.success(`Recorded ${gradingForm.period} grade (${letter}) for ${student.name}`);

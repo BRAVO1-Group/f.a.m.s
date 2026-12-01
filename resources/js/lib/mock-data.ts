@@ -80,6 +80,9 @@ export type MockSupervisor = {
   phone: string;
   type: SupervisorType; // "organization" (industry mentor) | "university" (academic supervisor)
   organization_name?: string | undefined;
+  university_name?: string | undefined;
+  organization_id?: string | undefined;
+  university_id?: string | undefined;
   faculty_department?: string | undefined;
   title: string;
   assigned_student_ids: string[];
@@ -192,6 +195,13 @@ export type RolePermissionsMap = Record<AppRole, string[]>;
 export const DEFAULT_ROLE_PERMISSIONS: RolePermissionsMap = {
   student: ["logs:create", "attendance:record", "milestones:track"],
   supervisor: [
+    "logs:approve",
+    "attendance:audit",
+    "milestones:track",
+    "milestones:certify",
+    "assessments:grade",
+  ],
+  university_supervisor: [
     "logs:approve",
     "attendance:audit",
     "milestones:track",

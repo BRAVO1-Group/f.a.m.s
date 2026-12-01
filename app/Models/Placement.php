@@ -12,6 +12,7 @@ class Placement extends Model
         'student_id',
         'organization_id',
         'supervisor_id',
+        'university_supervisor_id',
         'start_date',
         'end_date',
         'status',
@@ -40,6 +41,12 @@ class Placement extends Model
     {
         return $this->belongsTo(Supervisor::class);
     }
+
+    public function universitySupervisor(): BelongsTo
+    {
+        return $this->belongsTo(Supervisor::class, 'university_supervisor_id');
+    }
+
     public function logbooks(): HasMany
     {
         return $this->hasMany(Logbook::class);

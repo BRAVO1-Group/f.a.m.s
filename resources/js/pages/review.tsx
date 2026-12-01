@@ -100,7 +100,8 @@ export default function ReviewPage() {
     status: "approved" | "needs_correction";
   } | null>(null);
 
-  const isSupervisor = role === "supervisor" || role === "org_admin";
+  const isSupervisor =
+    role === "supervisor" || role === "university_supervisor" || role === "org_admin";
   const assignedStudentIds = useMemo(
     () => props.students.map((student) => student.id),
     [props.students],
@@ -260,7 +261,7 @@ export default function ReviewPage() {
               variant="outline"
               className="h-9 rounded-lg text-xs font-medium"
             >
-              <Link href="/evaluations">Field Mentor Grading Form</Link>
+              <Link href="/evaluations">Supervisor Assessments</Link>
             </Button>
           </div>
         </CardContent>

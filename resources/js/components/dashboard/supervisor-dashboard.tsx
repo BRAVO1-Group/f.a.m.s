@@ -40,11 +40,26 @@ export type StudentPlacement = {
   organization: {
     name: string;
   } | null;
+  university: {
+    name: string;
+  } | null;
 
   supervisor: {
     job_title: string | null;
     department: string | null;
 
+    user: {
+      name: string;
+      email: string;
+    } | null;
+  } | null;
+
+  university_supervisor: {
+    job_title: string | null;
+    department: string | null;
+    university: {
+      name: string;
+    } | null;
     user: {
       name: string;
       email: string;
@@ -93,6 +108,7 @@ export function StudentDashboard({ name, dashboardData }: StudentDashboardProps)
   const supervisorName = supervisor?.user?.name ?? "No supervisor assigned";
   const supervisorEmail = supervisor?.user?.email ?? "No supervisor email";
   const supervisorPosition = supervisor?.job_title ?? "Workplace Supervisor";
+  const universitySupervisor = activePlacement?.university_supervisor;
 
   const allLogbooks = useMemo(
     () => dashboardData.placements.flatMap((placement) => placement.logbooks ?? []),
@@ -180,7 +196,7 @@ export function StudentDashboard({ name, dashboardData }: StudentDashboardProps)
       <StudentPlacementJourney studentName={name} />
 
       {/* PLACEMENT AND SUPERVISOR */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="rounded-xl border border-border/60 bg-card p-5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-muted-foreground">Host Organization</p>
@@ -199,6 +215,21 @@ export function StudentDashboard({ name, dashboardData }: StudentDashboardProps)
           <p className="text-base font-semibold text-foreground">{supervisorName}</p>
           <p className="text-xs text-muted-foreground">{supervisorPosition}</p>
           <p className="text-xs text-muted-foreground break-all">{supervisorEmail}</p>
+        </div>
+
+        <div className="rounded-xl border border-border/60 bg-card p-5 space-y-1.5">
+          <p className="text-xs font-medium text-muted-foreground">University Supervisor</p>
+          <p className="text-base font-semibold text-foreground">
+            {universitySupervisor?.user?.name ?? "Not assigned"}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {universitySupervisor?.job_title ?? universitySupervisor?.university?.name ?? ""}
+          </p>
+          {universitySupervisor?.user?.email && (
+            <p className="text-xs text-muted-foreground break-all">
+              {universitySupervisor.user.email}
+            </p>
+          )}
         </div>
       </div>
 
@@ -380,6 +411,9 @@ export type SupervisorDashboardData = {
     organization: {
       name: string;
     } | null;
+    university: {
+      name: string;
+    } | null;
   } | null;
 
   placements: SupervisorPlacement[];
@@ -404,6 +438,7 @@ export type SupervisorDashboardData = {
 
 type SupervisorDashboardProps = {
   name: string;
+  role: "supervisor" | "university_supervisor";
   dashboardData: SupervisorDashboardData;
 };
 
@@ -411,7 +446,7 @@ type SupervisorDashboardProps = {
 // SUPERVISOR DASHBOARD
 // --------------------------------------------------
 
-export function SupervisorDashboard({ name, dashboardData }: SupervisorDashboardProps) {
+export function SupervisorDashboard({ name, role, dashboardData }: SupervisorDashboardProps) {
   const greeting = getGreeting();
   const { statistics, placements, students, recentLogbooks } = dashboardData;
   const firstName = name.split(" ")[0];
@@ -439,11 +474,15 @@ export function SupervisorDashboard({ name, dashboardData }: SupervisorDashboard
   return (
     <div className="dashboard-page space-y-6 antialiased">
       <DashboardHeader
-        eyebrow={dashboardData.supervisor?.organization?.name ?? "Field Supervision"}
+        eyebrow={
+          role === "university_supervisor"
+            ? dashboardData.supervisor?.university?.name ?? "University Supervision"
+            : dashboardData.supervisor?.organization?.name ?? "Field Supervision"
+        }
         title={`${greeting}, ${firstName}`}
         actions={
           <Button asChild size="sm" variant="outline" className="h-9 rounded-lg text-xs font-medium">
-            <Link href="/placements">View Placements</Link>
+            <Link href="/students">View Assigned Students</Link>
           </Button>
         }
       />

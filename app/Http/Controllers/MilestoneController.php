@@ -55,7 +55,7 @@ class MilestoneController extends Controller
     {
         $user = $request->user();
         $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
-        abort_unless(in_array($role, ['supervisor', 'org_admin'], true), 403);
+        abort_unless(in_array($role, ['supervisor', 'university_supervisor', 'org_admin'], true), 403);
 
         $validated = $request->validate([
             'student_id' => ['required', 'integer', 'exists:students,id'],
@@ -127,7 +127,7 @@ class MilestoneController extends Controller
     public function updateFeedback(Request $request, Milestone $milestone)
     {
         $role = DashboardController::primaryRole($request->user()->roles()->pluck('slug'));
-        abort_unless(in_array($role, ['supervisor', 'org_admin'], true), 403);
+        abort_unless(in_array($role, ['supervisor', 'university_supervisor', 'org_admin'], true), 403);
         abort_unless(
             $this->visiblePlacements($request->user())->whereKey($milestone->placement_id)->exists(),
             404
@@ -159,6 +159,10 @@ class MilestoneController extends Controller
             ),
             'supervisor' => $query->where(
                 'supervisor_id',
+                $user->supervisor()->value('id') ?? -1
+            ),
+            'university_supervisor' => $query->where(
+                'university_supervisor_id',
                 $user->supervisor()->value('id') ?? -1
             ),
             'org_admin' => $query->where('organization_id', $user->organization_id ?? -1),

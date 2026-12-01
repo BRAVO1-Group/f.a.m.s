@@ -53,19 +53,30 @@ import {
 } from "@/lib/mock-data";
 
 export default function SupervisorsPage() {
-  const { props } = usePage<{ supervisors?: any[]; organizations?: any[] }>();
+  const { props } = usePage<{
+    supervisors?: any[];
+    organizations?: any[];
+    universities?: any[];
+  }>();
+  const serverBacked = props.supervisors !== undefined;
   const [supervisorsList, setSupervisorsList] = useState<MockSupervisor[]>(() => {
-    if (props.supervisors && props.supervisors.length > 0) {
+    if (props.supervisors !== undefined) {
       return props.supervisors.map((s: any) => ({
         id: String(s.id),
         full_name: s.user?.name ?? "Supervisor",
         email: s.user?.email ?? "",
         phone: s.phone ?? "+256 700 000 000",
-        type: "organization",
+        type: s.type === "university" ? "university" : "organization",
         title: s.job_title ?? "Workplace Field Mentor",
-        organization_name: s.organization?.name ?? "TechCorp Uganda Ltd",
+        organization_name: s.organization?.name,
+        university_name: s.university?.name,
+        organization_id: s.organization_id ? String(s.organization_id) : undefined,
+        university_id: s.university_id ? String(s.university_id) : undefined,
         faculty_department: s.department ?? "Operations",
-        assigned_student_ids: s.placements?.map((p: any) => String(p.student_id)) ?? [],
+        assigned_student_ids: [
+          ...(s.placements ?? []),
+          ...(s.university_placements ?? []),
+        ].map((p: any) => String(p.student_id)),
       }));
     }
     return getStoredSupervisors();
@@ -79,57 +90,32 @@ export default function SupervisorsPage() {
     null,
   );
 
-  // Form state (Academic Supervisors only create Field Mentor accounts for the organization where the student is placed)
-  const [assignedStudentKey, setAssignedStudentKey] = useState("student-1");
+  const [supervisorType, setSupervisorType] = useState<SupervisorType>("organization");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [title, setTitle] = useState("Senior Lead Architect & Field Mentor");
-  const [orgOrUni, setOrgOrUni] = useState("TechCorp Kenya Ltd");
+  const [orgOrUni, setOrgOrUni] = useState(props.organizations?.[0]?.name ?? "");
   const [deptOrFaculty, setDeptOrFaculty] = useState("Product Engineering");
 
-  const STUDENT_PLACEMENT_ORGS: Record<
-    string,
-    { studentName: string; regNo: string; company: string; department: string }
-  > = {
-    "student-1": {
-      studentName: "Alice Wanjiku",
-      regNo: "CS/2021/0042",
-      company: "TechCorp Kenya Ltd",
-      department: "Product Engineering",
-    },
-    "student-2": {
-      studentName: "Brian Mwangi",
-      regNo: "CS/2021/0088",
-      company: "Safaricom PLC",
-      department: "Infrastructure & Cloud",
-    },
-    "student-3": {
-      studentName: "Carol Achieng",
-      regNo: "CS/2021/0015",
-      company: "Kenya Commercial Bank",
-      department: "Business Intelligence",
-    },
-    "student-4": {
-      studentName: "Kevin Kiprono",
-      regNo: "CS/2021/0104",
-      company: "TechCorp Kenya Ltd",
-      department: "InfoSec Operations",
-    },
-  };
-
   useEffect(() => {
-    if (props.supervisors && props.supervisors.length > 0) {
+    if (props.supervisors !== undefined) {
       const serverSupervisors: MockSupervisor[] = props.supervisors.map((s: any) => ({
         id: String(s.id),
         full_name: s.user?.name ?? "Supervisor",
         email: s.user?.email ?? "",
         phone: s.phone ?? "+256 700 000 000",
-        type: "organization",
+        type: s.type === "university" ? "university" : "organization",
         title: s.job_title ?? "Workplace Field Mentor",
-        organization_name: s.organization?.name ?? "TechCorp Uganda Ltd",
+        organization_name: s.organization?.name,
+        university_name: s.university?.name,
+        organization_id: s.organization_id ? String(s.organization_id) : undefined,
+        university_id: s.university_id ? String(s.university_id) : undefined,
         faculty_department: s.department ?? "Operations",
-        assigned_student_ids: s.placements?.map((p: any) => String(p.student_id)) ?? [],
+        assigned_student_ids: [
+          ...(s.placements ?? []),
+          ...(s.university_placements ?? []),
+        ].map((p: any) => String(p.student_id)),
       }));
       setSupervisorsList(serverSupervisors);
     }
@@ -137,7 +123,7 @@ export default function SupervisorsPage() {
 
   useEffect(() => {
     const handler = () => {
-      if (!props.supervisors || props.supervisors.length === 0) {
+      if (props.supervisors === undefined) {
         setSupervisorsList(getStoredSupervisors());
       }
     };
@@ -151,75 +137,106 @@ export default function SupervisorsPage() {
     setEmail(sup.email);
     setPhone(sup.phone);
     setTitle(sup.title);
-    setOrgOrUni(sup.organization_name || "TechCorp Kenya Ltd");
+    setSupervisorType(sup.type);
+    setOrgOrUni(
+      sup.type === "university"
+        ? sup.university_name ?? ""
+        : sup.organization_name ?? "",
+    );
     setDeptOrFaculty(sup.faculty_department || "Engineering");
     setCreateOpen(true);
   };
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !email.trim() || !title.trim()) {
+    if (!fullName.trim() || !email.trim() || !title.trim() || !orgOrUni) {
       toast.warning("Empty Form Warning", {
-        description: "Please fill in the Field Mentor's Full Name, Official Email, and Job Title.",
+        description: "Please complete the supervisor's name, email, affiliation, and job title.",
       });
       return;
     }
 
+    const affiliations = supervisorType === "organization"
+      ? props.organizations ?? []
+      : props.universities ?? [];
+    const affiliation = affiliations.find((item: any) => item.name === orgOrUni);
     const payload = {
+      type: supervisorType,
       name: fullName.trim(),
       email: email.trim(),
       phone: phone.trim() || "+256 700 000 000",
       job_title: title.trim(),
-      organization_name: orgOrUni,
+      organization_id: supervisorType === "organization" ? affiliation?.id : null,
+      organization_name: supervisorType === "organization" ? orgOrUni : null,
+      university_id: supervisorType === "university" ? affiliation?.id : null,
       department: deptOrFaculty.trim() || "Engineering",
     };
 
     if (editingSupervisorId) {
+      if (props.supervisors !== undefined) {
+        router.put(`/supervisors/${editingSupervisorId}`, {
+          name: fullName.trim(),
+          email: email.trim(),
+          phone: phone.trim() || null,
+          job_title: title.trim(),
+          department: deptOrFaculty.trim() || null,
+        }, {
+          preserveScroll: true,
+          onSuccess: () => toast.success("Supervisor account updated"),
+          onError: () => toast.error("Could not update supervisor account"),
+        });
+        setCreateOpen(false);
+        setEditingSupervisorId(null);
+        return;
+      }
+
       updateSupervisor(editingSupervisorId, {
         full_name: fullName.trim(),
         email: email.trim(),
         phone: phone.trim() || "+254 700 000 000",
-        type: "organization",
+        type: supervisorType,
         title: title.trim(),
-        organization_name: orgOrUni,
+        organization_name: supervisorType === "organization" ? orgOrUni : undefined,
+        university_name: supervisorType === "university" ? orgOrUni : undefined,
         faculty_department: deptOrFaculty.trim() || "Engineering",
       });
       setSupervisorsList(getStoredSupervisors());
 
-      if (!isNaN(Number(editingSupervisorId))) {
-        router.put(`/supervisors/${editingSupervisorId}`, payload, {
-          preserveScroll: true,
-          onError: () => toast.error("Could not sync supervisor update to server"),
-        });
-      }
-
       setCreateOpen(false);
       setEditingSupervisorId(null);
-      toast.success("Field Mentor account updated");
+      toast.success("Supervisor account updated");
     } else {
+      if (props.supervisors !== undefined) {
+        router.post("/supervisors", payload, {
+          preserveScroll: true,
+          onSuccess: () => toast.success(`${supervisorType === "university" ? "University" : "Field"} supervisor created`),
+          onError: () => toast.error("Could not create supervisor account"),
+        });
+        setCreateOpen(false);
+        setFullName("");
+        setEmail("");
+        setPhone("");
+        setTitle("");
+        setOrgOrUni("");
+        return;
+      }
+
       addSupervisor({
         full_name: fullName.trim(),
         email: email.trim(),
         phone: phone.trim() || "+254 700 000 000",
-        type: "organization",
+        type: supervisorType,
         title: title.trim(),
-        organization_name: orgOrUni,
+        organization_name: supervisorType === "organization" ? orgOrUni : undefined,
+        university_name: supervisorType === "university" ? orgOrUni : undefined,
         faculty_department: deptOrFaculty.trim() || "Engineering",
       });
 
       setSupervisorsList(getStoredSupervisors());
       setCreateOpen(false);
 
-      router.post("/supervisors", payload, {
-        preserveScroll: true,
-        onError: () => toast.error("Could not sync supervisor to server"),
-      });
-
-      const boundStudent = STUDENT_PLACEMENT_ORGS[assignedStudentKey];
-      toast.success("Field Mentor Account Created!", {
-        description: `${fullName} has been provisioned as a Field Mentor at ${orgOrUni}${
-          boundStudent ? ` for ${boundStudent.studentName}` : ""
-        }.`,
+      toast.success("Supervisor Account Created!", {
+        description: `${fullName} has been provisioned at ${orgOrUni}.`,
       });
     }
 
@@ -237,6 +254,7 @@ export default function SupervisorsPage() {
         s.full_name.toLowerCase().includes(q) ||
         s.email.toLowerCase().includes(q) ||
         (s.organization_name && s.organization_name.toLowerCase().includes(q)) ||
+        (s.university_name && s.university_name.toLowerCase().includes(q)) ||
         (s.faculty_department && s.faculty_department.toLowerCase().includes(q)) ||
         s.title.toLowerCase().includes(q)
       );
@@ -246,6 +264,9 @@ export default function SupervisorsPage() {
 
   const orgCount = supervisorsList.filter((s) => s.type === "organization").length;
   const uniCount = supervisorsList.filter((s) => s.type === "university").length;
+  const affiliations = supervisorType === "organization"
+    ? props.organizations ?? []
+    : props.universities ?? [];
 
   return (
     <div className="space-y-6 antialiased">
@@ -255,20 +276,23 @@ export default function SupervisorsPage() {
             Student Host Organizations
           </p>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
-            Field Mentor Accounts
+            Supervisor Accounts
           </h1>
         </div>
 
         <Button
           onClick={() => {
             setEditingSupervisorId(null);
+            setSupervisorType("organization");
+            setTitle("Field Mentor");
+            setOrgOrUni(props.organizations?.[0]?.name ?? "");
             setCreateOpen(true);
           }}
           size="sm"
           className="rounded-lg font-medium text-xs h-9 shrink-0"
         >
           <UserPlus className="mr-1.5 size-4" />
-          Create Field Mentor Account
+          Create Supervisor Account
         </Button>
       </div>
 
@@ -362,7 +386,7 @@ export default function SupervisorsPage() {
 
                     <div className="space-y-1 text-xs text-muted-foreground pt-1.5 border-t border-border/50">
                       <p className="text-foreground/90 font-medium line-clamp-1">
-                        {isOrg ? sup.organization_name : "University of Nairobi"}
+                        {isOrg ? sup.organization_name : sup.university_name}
                       </p>
                       <p className="text-[11px] text-muted-foreground line-clamp-1">
                         {sup.faculty_department}
@@ -393,7 +417,7 @@ export default function SupervisorsPage() {
                       </div>
 
                       <div className="flex items-center gap-1">
-                        {isOrg && (
+                        {isOrg && !serverBacked && (
                           <Button
                             size="sm"
                             variant="ghost"
@@ -432,10 +456,13 @@ export default function SupervisorsPage() {
             <EmptyState
               icon={Users}
               title="No Supervisors Found"
-              description="No supervisors match your current filter. Click 'Create Supervisor Account' to provision a Field Mentor or Academic Assessor."
+              description="No supervisors match your current filter. Create an account for a host-organization field supervisor or a university supervisor."
               actionLabel="Create Supervisor Account"
               onAction={() => {
                 setEditingSupervisorId(null);
+                setSupervisorType("organization");
+                setTitle("Field Mentor");
+                setOrgOrUni(props.organizations?.[0]?.name ?? "");
                 setCreateOpen(true);
               }}
             />
@@ -485,7 +512,7 @@ export default function SupervisorsPage() {
       {/* ── View Supervisor Credentials Modal ── */}
       <Dialog
         open={!!selectedSupervisorCreds}
-        onOpenChange={(open: null) => !open && setSelectedSupervisorCreds(null)}
+        onOpenChange={(open) => !open && setSelectedSupervisorCreds(null)}
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -590,76 +617,67 @@ export default function SupervisorsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* ── Create Field Mentor Dialog (Strictly for the Host Organization Where the Student Is Placed) ── */}
+      {/* ── Create Supervisor Dialog ── */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserPlus className="size-5 text-primary" />
-              {editingSupervisorId ? "Update Field Mentor Account" : "Create Field Mentor Account"}
+              {editingSupervisorId
+                ? `Update ${supervisorType === "university" ? "University" : "Field"} Supervisor`
+                : `Create ${supervisorType === "university" ? "University" : "Field"} Supervisor`}
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed">
-              Academic Supervisors do not create accounts for peer Academic Supervisors. Provision a Field Mentor account strictly for the host organization where the student is placed.
+              University supervisors are linked to a university and can be assigned to placements separately from host-organization field supervisors.
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleCreate} className="space-y-4 py-2">
-            {/* Select Student & Auto-Bind Their Host Organization */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Placed Student Intern *</Label>
+              <Label className="text-xs font-semibold">Supervisor Type *</Label>
               <Select
-                value={assignedStudentKey}
-                onValueChange={(val) => {
-                  setAssignedStudentKey(val);
-                  const info = STUDENT_PLACEMENT_ORGS[val];
-                  if (info) {
-                    setOrgOrUni(info.company);
-                    setDeptOrFaculty(info.department);
-                  }
+                value={supervisorType}
+                disabled={!!editingSupervisorId}
+                onValueChange={(value: SupervisorType) => {
+                  setSupervisorType(value);
+                  setOrgOrUni("");
+                  setTitle(value === "university" ? "University Supervisor" : "Field Mentor");
                 }}
               >
                 <SelectTrigger className="h-9 text-xs">
-                  <SelectValue placeholder="Select placed student" />
+                  <SelectValue placeholder="Select supervisor type" />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(STUDENT_PLACEMENT_ORGS).map(([id, info]) => (
-                    <SelectItem key={id} value={id}>
-                      {info.studentName} ({info.regNo}) · {info.company}
+                  <SelectItem value="organization">Host organization field supervisor</SelectItem>
+                  <SelectItem value="university">University supervisor</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">
+                {supervisorType === "university" ? "University *" : "Host Organization *"}
+              </Label>
+              <Select
+                value={orgOrUni}
+                disabled={!!editingSupervisorId}
+                onValueChange={setOrgOrUni}
+              >
+                <SelectTrigger className="h-9 text-xs">
+                  <SelectValue placeholder={`Select ${supervisorType === "university" ? "university" : "organization"}`} />
+                </SelectTrigger>
+                <SelectContent>
+                  {affiliations.map((item: any) => (
+                    <SelectItem key={item.id} value={item.name}>
+                      {item.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label className="text-xs font-semibold">Student&apos;s Host Organization *</Label>
-                <Select value={orgOrUni} onValueChange={setOrgOrUni}>
-                  <SelectTrigger className="h-9 text-xs">
-                    <SelectValue placeholder="Select Organization" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="TechCorp Kenya Ltd">TechCorp Kenya Ltd</SelectItem>
-                    <SelectItem value="Safaricom PLC">Safaricom PLC</SelectItem>
-                    <SelectItem value="Kenya Commercial Bank">Kenya Commercial Bank</SelectItem>
-                    <SelectItem value="Apex Telecom Solutions">Apex Telecom Solutions</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs font-semibold">Host Department *</Label>
-                <Input
-                  placeholder="e.g. Product Engineering"
-                  value={deptOrFaculty}
-                  onChange={(e) => setDeptOrFaculty(e.target.value)}
-                  className="h-9 text-xs"
-                />
-              </div>
-            </div>
-
             <div className="space-y-1">
-              <Label className="text-xs font-semibold">Field Mentor Full Name *</Label>
+              <Label className="text-xs font-semibold">Full Name *</Label>
               <Input
                 placeholder="e.g. Eng. Kevin Otieno"
                 value={fullName}
@@ -671,7 +689,7 @@ export default function SupervisorsPage() {
 
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <Label className="text-xs font-semibold">Field Mentor Official Email *</Label>
+                <Label className="text-xs font-semibold">Official Email *</Label>
                 <Input
                   type="email"
                   placeholder="mentor@company.com"
@@ -693,9 +711,9 @@ export default function SupervisorsPage() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs font-semibold">Workplace Designation / Title *</Label>
+              <Label className="text-xs font-semibold">Job Title *</Label>
               <Input
-                placeholder="e.g. Senior Lead Architect & Field Mentor"
+                placeholder={supervisorType === "university" ? "e.g. Academic Supervisor" : "e.g. Field Mentor"}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
@@ -713,7 +731,7 @@ export default function SupervisorsPage() {
                 Cancel
               </Button>
               <Button type="submit" size="sm">
-                {editingSupervisorId ? "Save Field Mentor" : "Create Field Mentor Account"}
+                {editingSupervisorId ? "Save Supervisor" : "Create Supervisor Account"}
               </Button>
             </DialogFooter>
           </form>

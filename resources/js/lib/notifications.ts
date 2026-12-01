@@ -161,7 +161,7 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
       href: "/rbac",
       actionLabel: "Open RBAC",
     });
-  } else if (role === "supervisor" || role === "org_admin") {
+  } else if (role === "supervisor" || role === "university_supervisor" || role === "org_admin") {
     const pendingLogs = activities.filter((a) => a.status === "submitted");
     if (pendingLogs.length > 0) {
       const latest = pendingLogs[0]!;

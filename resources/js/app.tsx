@@ -64,6 +64,7 @@ createInertiaApp({
           "system_admin",
           "uni_admin",
           "org_admin",
+          "university_supervisor",
           "supervisor",
           "student",
         ];

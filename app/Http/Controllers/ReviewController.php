@@ -156,10 +156,12 @@ class ReviewController extends Controller
             'placement.student.program.department',
             'placement.organization',
             'placement.supervisor.user',
+            'placement.universitySupervisor.user',
         ]);
 
         switch ($role) {
             case 'supervisor':
+            case 'university_supervisor':
 
                 $supervisorId = $user->supervisor()->value('id');
 
@@ -167,8 +169,14 @@ class ReviewController extends Controller
                     return $query->whereRaw('1 = 0');
                 }
 
-                $query->whereHas('placement', function ($placementQuery) use ($supervisorId) {
-                    $placementQuery->where('supervisor_id', $supervisorId);
+                $assignmentColumn = $role === 'university_supervisor'
+                    ? 'university_supervisor_id'
+                    : 'supervisor_id';
+                $query->whereHas('placement', function ($placementQuery) use ($supervisorId, $assignmentColumn) {
+                    $placementQuery->where(
+                        $assignmentColumn,
+                        $supervisorId
+                    );
                 });
 
                 break;

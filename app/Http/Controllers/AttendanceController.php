@@ -17,6 +17,7 @@ class AttendanceController extends Controller
             'placement.student.user',
             'placement.organization',
             'placement.supervisor.user',
+            'placement.universitySupervisor.user',
         ]);
 
         match ($role) {
@@ -28,6 +29,13 @@ class AttendanceController extends Controller
                 'placement',
                 fn ($placementQuery) => $placementQuery->where(
                     'supervisor_id',
+                    $user->supervisor()->value('id') ?? -1
+                )
+            ),
+            'university_supervisor' => $query->whereHas(
+                'placement',
+                fn ($placementQuery) => $placementQuery->where(
+                    'university_supervisor_id',
                     $user->supervisor()->value('id') ?? -1
                 )
             ),

@@ -55,7 +55,7 @@ export default function AdminPage() {
   }>();
 
   const [orgsList, setOrgsList] = useState<MockOrganization[]>(() => {
-    if (props.organizations && props.organizations.length > 0) {
+    if (props.organizations !== undefined) {
       return props.organizations.map((o: any) => ({
         id: String(o.id),
         name: o.name,
@@ -69,12 +69,12 @@ export default function AdminPage() {
   });
 
   const [placementsList, setPlacementsList] = useState<MockInternship[]>(() => {
-    if (props.placements && props.placements.length > 0) {
+    if (props.placements !== undefined) {
       return props.placements.map((p: any) => ({
         id: String(p.id),
         student_id: String(p.student_id),
         organization_id: String(p.organization_id),
-        supervisor_id: p.supervisor_id ? String(p.supervisor_id) : null,
+        supervisor_id: p.supervisor_id ? String(p.supervisor_id) : "",
         position: p.description || "Software Engineering Intern",
         department: p.organization?.industry || "Engineering",
         start_date: p.start_date ? String(p.start_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
@@ -115,12 +115,12 @@ export default function AdminPage() {
   });
 
   useEffect(() => {
-    if (props.placements && props.placements.length > 0) {
+    if (props.placements !== undefined) {
       const serverPlacements: MockInternship[] = props.placements.map((p: any) => ({
         id: String(p.id),
         student_id: String(p.student_id),
         organization_id: String(p.organization_id),
-        supervisor_id: p.supervisor_id ? String(p.supervisor_id) : null,
+        supervisor_id: p.supervisor_id ? String(p.supervisor_id) : "",
         position: p.description || "Software Engineering Intern",
         department: p.organization?.industry || "Engineering",
         start_date: p.start_date ? String(p.start_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
@@ -137,17 +137,18 @@ export default function AdminPage() {
     roles: userRoles.filter((r) => r.user_id === p.id).map((r) => r.role as string),
   }));
 
-  const students = props.students && props.students.length > 0
+  const students = props.students !== undefined
     ? props.students.map((s: any) => ({
         id: String(s.id),
         full_name: s.user?.name ?? "Student",
         email: s.user?.email ?? "",
+        institution: s.program?.department?.university?.name ?? "",
         roles: ["student"],
       }))
     : people.filter((p) => p.roles.includes("student"));
 
-  const supervisors = props.supervisors && props.supervisors.length > 0
-    ? props.supervisors.map((s: any) => ({
+  const supervisors = props.supervisors !== undefined
+    ? props.supervisors.filter((s: any) => s.type !== "university").map((s: any) => ({
         id: String(s.id),
         full_name: s.user?.name ?? "Supervisor",
         email: s.user?.email ?? "",

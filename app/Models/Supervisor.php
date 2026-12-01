@@ -10,7 +10,9 @@ class Supervisor extends Model
 {
     protected $fillable = [
         'user_id',
+        'type',
         'organization_id',
+        'university_id',
         'job_title',
         'department',
         'phone',
@@ -27,9 +29,19 @@ class Supervisor extends Model
         return $this->belongsTo(Organization::class);
     }
 
+    public function university(): BelongsTo
+    {
+        return $this->belongsTo(University::class);
+    }
+
     public function placements(): HasMany
     {
         return $this->hasMany(Placement::class);
+    }
+
+    public function universityPlacements(): HasMany
+    {
+        return $this->hasMany(Placement::class, 'university_supervisor_id');
     }
 
     public function evaluations(): HasMany

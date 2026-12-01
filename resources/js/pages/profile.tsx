@@ -40,9 +40,13 @@ type ServerPlacementProps = {
   studentProfile?: {
     reg_no?: string;
     phone?: string;
-    university?: { name?: string };
-    department?: { name?: string };
-    program?: { name?: string };
+    program?: {
+      name?: string;
+      department?: {
+        name?: string;
+        university?: { name?: string };
+      };
+    };
   } | null;
   activePlacement?: {
     status?: string;
@@ -58,6 +62,16 @@ type ServerPlacementProps = {
     supervisor?: {
       job_title?: string;
       phone?: string;
+      user?: {
+        name?: string;
+        email?: string;
+      } | null;
+    } | null;
+    university_supervisor?: {
+      job_title?: string;
+      department?: string;
+      phone?: string;
+      university?: { name?: string } | null;
       user?: {
         name?: string;
         email?: string;
@@ -156,10 +170,10 @@ export default function ProfilePage() {
       "Enterprise Software & Cloud Infrastructure",
     location:
       props.activePlacement?.organization?.address ??
-      mockOrg?.location ??
+      mockOrg?.address ??
       "Plot 24 Kampala Road, Innovation Tower, Kampala",
     department: "Platform Engineering & Digital Systems",
-    roleTitle: myInternship?.title ?? "Software Engineering Intern",
+    roleTitle: myInternship?.position ?? "Software Engineering Intern",
     startDate:
       props.activePlacement?.start_date?.slice(0, 10) ??
       myInternship?.start_date ??
@@ -173,17 +187,27 @@ export default function ProfilePage() {
 
   // Resolved Assigned University Academic Supervisor
   const academicSupervisor = {
-    name: "Dr. Sarah Namukasa",
-    title: "Senior Lecturer & Faculty Academic Assessor",
+    name:
+      props.activePlacement?.university_supervisor?.user?.name ??
+      (props.activePlacement ? "Not assigned" : "Dr. Sarah Namukasa"),
+    title:
+      props.activePlacement?.university_supervisor?.job_title ??
+      (props.activePlacement ? "University Supervisor" : "Senior Lecturer & Faculty Academic Assessor"),
     department:
-      props.studentProfile?.department?.name ??
+      props.activePlacement?.university_supervisor?.department ??
+      props.studentProfile?.program?.department?.name ??
       "Department of Networks & Software Engineering",
     university:
-      props.studentProfile?.university?.name ??
+      props.activePlacement?.university_supervisor?.university?.name ??
+      props.studentProfile?.program?.department?.university?.name ??
       demoUser?.institution ??
       "Makerere University",
-    email: "s.namukasa@cit.mak.ac.ug",
-    phone: "+256 772 418 902",
+    email:
+      props.activePlacement?.university_supervisor?.user?.email ??
+      (props.activePlacement ? "" : "s.namukasa@cit.mak.ac.ug"),
+    phone:
+      props.activePlacement?.university_supervisor?.phone ??
+      (props.activePlacement ? "" : "+256 772 418 902"),
     office: "Block B, Room 304 · College of Computing & IS",
     visitStatus: "Mid-Term Visit Scheduled",
   };
@@ -220,7 +244,7 @@ export default function ProfilePage() {
     full_name: demoUser?.full_name ?? name ?? "",
     phone: props.studentProfile?.phone ?? demoUser?.phone ?? "+256 784 512 900",
     institution:
-      props.studentProfile?.university?.name ??
+      props.studentProfile?.program?.department?.university?.name ??
       demoUser?.institution ??
       "Makerere University",
     course:

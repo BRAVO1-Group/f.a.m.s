@@ -26,7 +26,7 @@ const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
     target: "Alice Wanjiku · REST API Endpoint Integration",
     category: "supervision",
     timestamp: "Today, 11:42 AM",
-    scopes: ["student", "supervisor", "org_admin", "uni_admin", "system_admin"],
+    scopes: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
   },
   {
     id: "aud-2",
@@ -36,7 +36,7 @@ const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
     target: "TechCorp Solutions · Shift 08:52 AM – 05:06 PM",
     category: "attendance",
     timestamp: "Today, 08:52 AM",
-    scopes: ["student", "supervisor", "org_admin"],
+    scopes: ["student", "supervisor", "university_supervisor", "org_admin"],
   },
   {
     id: "aud-3",
@@ -46,7 +46,7 @@ const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
     target: "james.otieno@techcorp.co.ug (Token: OTP-849201)",
     category: "security",
     timestamp: "Yesterday, 04:15 PM",
-    scopes: ["student", "supervisor", "org_admin", "uni_admin", "system_admin"],
+    scopes: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
   },
   {
     id: "aud-4",
@@ -66,7 +66,7 @@ const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
     target: "Alice Wanjiku · Week 7 (Exemplary Conduct)",
     category: "supervision",
     timestamp: "2 days ago, 05:10 PM",
-    scopes: ["supervisor", "org_admin", "uni_admin", "system_admin"],
+    scopes: ["supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
   },
   {
     id: "aud-6",
@@ -76,7 +76,7 @@ const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
     target: "TechCorp Solutions · College of Computing & IS",
     category: "supervision",
     timestamp: "3 days ago, 10:05 AM",
-    scopes: ["student", "supervisor", "org_admin", "uni_admin", "system_admin"],
+    scopes: ["student", "supervisor", "university_supervisor", "org_admin", "uni_admin", "system_admin"],
   },
 ];
 

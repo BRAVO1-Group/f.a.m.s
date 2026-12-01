@@ -69,7 +69,8 @@ type Filter = "all" | "in_progress" | "completed" | "upcoming";
 export default function MilestonesPage() {
   const { props } = usePage<MilestonePageProps>();
   const { role } = useAppUser();
-  const isSupervisor = role === "supervisor" || role === "org_admin";
+  const isSupervisor =
+    role === "supervisor" || role === "university_supervisor" || role === "org_admin";
   const data = props.milestones;
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedStudent, setSelectedStudent] = useState<string>("all");

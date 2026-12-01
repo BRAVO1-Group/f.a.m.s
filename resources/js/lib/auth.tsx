@@ -11,11 +11,18 @@ import {
   type MockUser,
 } from "@/lib/mock-data";
 
-export type AppRole = "student" | "supervisor" | "org_admin" | "uni_admin" | "system_admin";
+export type AppRole =
+  | "student"
+  | "supervisor"
+  | "university_supervisor"
+  | "org_admin"
+  | "uni_admin"
+  | "system_admin";
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   student: "Student",
   supervisor: "Host Org Field Supervisor",
+  university_supervisor: "University Supervisor",
   org_admin: "Host Org Field Mentor",
   uni_admin: "University Admin",
   system_admin: "System Administrator",
@@ -41,6 +48,13 @@ export const ROLE_TIERS: Record<
     level: "Tier 2: Host Org Field Supervisor",
     description:
       "Received university logins tied to assigned students, daily log sign-offs, and mentor feedback",
+    color: "border-border bg-muted text-foreground",
+  },
+  university_supervisor: {
+    tier: 3,
+    level: "Tier 3: University Supervisor",
+    description:
+      "Reviews and grades only students assigned to the university supervisor",
     color: "border-border bg-muted text-foreground",
   },
   org_admin: {
@@ -180,7 +194,14 @@ export function useRoles(userId: string | undefined) {
 
 export function primaryRole(roles: AppRole[] | undefined): AppRole {
   if (!roles || roles.length === 0) return "student";
-  const order: AppRole[] = ["system_admin", "uni_admin", "org_admin", "supervisor", "student"];
+  const order: AppRole[] = [
+    "system_admin",
+    "uni_admin",
+    "org_admin",
+    "university_supervisor",
+    "supervisor",
+    "student",
+  ];
   return order.find((r) => roles.includes(r)) ?? "student";
 }
 

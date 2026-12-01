@@ -134,7 +134,7 @@ export default function RbacPage() {
 
       {/* ── Role Security Tier Hierarchy ── */}
       <TooltipProvider delayDuration={150}>
-        <div className="grid gap-3 grid-cols-2 md:grid-cols-5">
+        <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
           {(Object.keys(ROLE_TIERS) as AppRole[]).map((r) => {
             const t = ROLE_TIERS[r];
             const activePermCount = (matrix[r] || []).length;
@@ -293,6 +293,7 @@ export default function RbacPage() {
                       [
                         "student",
                         "supervisor",
+                        "university_supervisor",
                         "org_admin",
                         "uni_admin",
                         "system_admin",

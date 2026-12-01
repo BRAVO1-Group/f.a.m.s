@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Evaluation;
-use App\Models\Placement;
 use App\Models\Student;
 use Illuminate\Http\Request;
 
@@ -11,6 +10,8 @@ class EvaluationController extends Controller
 {
     public function store(Request $request)
     {
+        $this->authorizeGrade($request);
+
         $validated = $request->validate([
             'student_id' => ['required'],
             'period' => ['required', 'string'],
@@ -33,11 +34,24 @@ class EvaluationController extends Controller
                 ->first();
         }
 
-        if (! $student) {
-            $student = Student::first();
-        }
+        abort_if(! $student, 404, 'Student not found.');
 
-        $activePlacement = $student?->placements()->latest()->first();
+        $user = $request->user();
+        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
+        $placements = $student->placements()->latest();
+        if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
+            $assignmentColumn = $role === 'university_supervisor'
+                ? 'university_supervisor_id'
+                : 'supervisor_id';
+            $placements->where(
+                $assignmentColumn,
+                $user->supervisor()->value('id') ?? -1
+            );
+        }
+        $activePlacement = $placements->first();
+        if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
+            abort_if(! $activePlacement, 404, 'Student is not assigned to you.');
+        }
 
         $t = (float) $validated['technical'];
         $p = (float) $validated['punctuality'];
@@ -51,7 +65,7 @@ class EvaluationController extends Controller
 
         $evaluation = Evaluation::create([
             'student_id' => $student->id,
-            'supervisor_id' => $request->user()?->supervisor?->id ?? $activePlacement?->supervisor_id,
+            'supervisor_id' => $user->supervisor?->id ?? $activePlacement?->supervisor_id,
             'placement_id' => $activePlacement?->id,
             'period' => $validated['period'],
             'technical' => $t,
@@ -72,6 +86,7 @@ class EvaluationController extends Controller
     public function update(Request $request, string $id)
     {
         $evaluation = Evaluation::findOrFail($id);
+        $this->authorizeGrade($request, $evaluation);
 
         $validated = $request->validate([
             'period' => ['sometimes', 'string'],
@@ -106,10 +121,37 @@ class EvaluationController extends Controller
     public function destroy(Request $request, string $id)
     {
         $evaluation = Evaluation::findOrFail($id);
+        $this->authorizeGrade($request, $evaluation);
         $evaluation->delete();
 
         return $request->wantsJson()
             ? response()->json(['deleted' => true])
             : back()->with('success', 'Evaluation deleted successfully.');
+    }
+
+    private function authorizeGrade(Request $request, ?Evaluation $evaluation = null): void
+    {
+        $user = $request->user();
+        $hasPermission = $user->roles()
+            ->whereHas('permissions', fn ($query) => $query->where('slug', 'assessments:grade'))
+            ->exists();
+        abort_unless($hasPermission, 403, 'You are not allowed to grade assessments.');
+
+        if (! $evaluation) {
+            return;
+        }
+
+        $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
+        if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
+            $assignmentColumn = $role === 'university_supervisor'
+                ? 'university_supervisor_id'
+                : 'supervisor_id';
+            abort_unless(
+                $evaluation->placement()
+                    ->where($assignmentColumn, $user->supervisor()->value('id') ?? -1)
+                    ->exists(),
+                404
+            );
+        }
     }
 }

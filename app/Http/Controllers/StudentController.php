@@ -13,6 +13,8 @@ class StudentController extends Controller
 {
     public function index()
     {
+        $this->authorizeManagement();
+
         return response()->json([
             'students' => Student::with(['user', 'program', 'placements.organization'])->latest()->get(),
         ]);
@@ -20,6 +22,8 @@ class StudentController extends Controller
 
     public function store(Request $request)
     {
+        $this->authorizeManagement();
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -62,6 +66,8 @@ class StudentController extends Controller
 
     public function update(Request $request, string $id)
     {
+        $this->authorizeManagement();
+
         $student = Student::with('user')->findOrFail($id);
 
         $validated = $request->validate([
@@ -96,11 +102,26 @@ class StudentController extends Controller
 
     public function destroy(Request $request, string $id)
     {
+        $this->authorizeManagement();
+
         $student = Student::findOrFail($id);
         $student->delete();
 
         return $request->wantsJson()
             ? response()->json(['deleted' => true])
             : back()->with('success', 'Student removed successfully.');
+    }
+
+    private function authorizeManagement(): void
+    {
+        abort_unless(
+            in_array(
+                DashboardController::primaryRole(auth()->user()->roles()->pluck('slug')),
+                ['uni_admin', 'system_admin'],
+                true
+            ),
+            403,
+            'You are not allowed to manage student accounts.'
+        );
     }
 }

@@ -10,10 +10,11 @@ class RolePermissionSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Create the five roles
+        // 1. Create application roles
         $roles = [
             'student' => 'Student',
             'supervisor' => 'Supervisor',
+            'university_supervisor' => 'University Supervisor',
             'org_admin' => 'Organization Administrator',
             'uni_admin' => 'University Administrator',
             'system_admin' => 'System Administrator',
@@ -114,6 +115,14 @@ class RolePermissionSeeder extends Seeder
             ],
 
             'supervisor' => [
+                'logs:approve',
+                'attendance:audit',
+                'milestones:track',
+                'milestones:certify',
+                'assessments:grade',
+            ],
+
+            'university_supervisor' => [
                 'logs:approve',
                 'attendance:audit',
                 'milestones:track',

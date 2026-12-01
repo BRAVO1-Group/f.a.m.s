@@ -70,9 +70,9 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
       },
       {
         id: "academic",
-        label: "Academic Assessor",
-        subtitle: "Syllabus & site visits",
-        highlight: "Tier 3 · Audit curriculum alignment, log site visits & clear students for defense.",
+        label: "University Supervisor",
+        subtitle: "Assigned student supervision",
+        highlight: "Tier 3 · Review assigned logbooks, audit attendance, certify milestones & grade assessments.",
         icon: BookOpen,
       },
       {
@@ -237,7 +237,7 @@ export default function WalkthroughPage() {
   function completeFirstTimeWalkthrough() {
     try {
       localStorage.setItem(WALKTHROUGH_STORAGE_KEY, "1");
-      localStorage.setItem(WALKTHROUGH_ROLE_KEY, selections.role || "student");
+      localStorage.setItem(WALKTHROUGH_ROLE_KEY, selections["role"] || "student");
     } catch {
       // ignore storage errors
     }

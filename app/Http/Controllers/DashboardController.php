@@ -34,6 +34,8 @@ class DashboardController extends Controller
 
             'system_admin' => $this->systemDashboard(),
 
+            'university_supervisor' => $this->supervisorDashboard($user),
+
             default => abort(403, 'You are not authorized to access this dashboard.'),
         };
 
@@ -45,7 +47,14 @@ class DashboardController extends Controller
     public static function primaryRole(iterable $roleSlugs): ?string
     {
         $userRoles = collect($roleSlugs);
-        $priority = ['system_admin', 'uni_admin', 'org_admin', 'supervisor', 'student'];
+        $priority = [
+            'system_admin',
+            'uni_admin',
+            'org_admin',
+            'university_supervisor',
+            'supervisor',
+            'student',
+        ];
 
         return collect($priority)->first(
             fn ($slug) => $userRoles->contains($slug)
@@ -61,6 +70,8 @@ class DashboardController extends Controller
             'program.department.university',
             'placements.organization',
             'placements.supervisor.user',
+            'placements.universitySupervisor.user',
+            'placements.universitySupervisor.university',
             'placements.logbooks',
         ])
             ->where('user_id', $user->id)
@@ -119,17 +130,23 @@ class DashboardController extends Controller
      */
     private function supervisorDashboard(User $user): array
     {
-        $supervisor = Supervisor::with([
-            'organization',
-            'placements.student.user',
-            'placements.student.program.department',
-            'placements.organization',
-            'placements.logbooks',
-        ])
+        $role = self::primaryRole($user->roles()->pluck('slug'));
+        $supervisor = Supervisor::with(['organization', 'university'])
             ->where('user_id', $user->id)
             ->first();
-
-        $placements = $supervisor?->placements ?? collect();
+        $assignmentColumn = $role === 'university_supervisor'
+            ? 'university_supervisor_id'
+            : 'supervisor_id';
+        $placements = Placement::with([
+            'student.user',
+            'student.program.department',
+            'organization',
+            'supervisor.user',
+            'universitySupervisor.user',
+            'logbooks',
+        ])
+            ->where($assignmentColumn, $supervisor?->id ?? -1)
+            ->get();
 
         $logbooks = $placements->flatMap(
             fn ($placement) => $placement->logbooks

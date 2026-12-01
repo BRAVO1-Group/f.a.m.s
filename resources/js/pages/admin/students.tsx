@@ -101,7 +101,8 @@ export default function StudentsPage() {
         })
       : defaultCohort;
 
-  const isSupervisor = role === "supervisor" || role === "org_admin";
+  const isSupervisor =
+    role === "supervisor" || role === "university_supervisor" || role === "org_admin";
   const currentSupervisor =
     supervisorsList.find((s) => s.user_id === userId || s.id === userId) ||
     supervisorsList.find((s) => s.type === "organization") ||
@@ -222,7 +223,7 @@ export default function StudentsPage() {
             );
             const initials = student.name
               .split(" ")
-              .map((p) => p[0])
+              .map((part: string) => part[0] ?? "")
               .join("");
 
             return (

@@ -12,6 +12,7 @@ class UniversityController extends Controller
      */
     public function index()
     {
+        $this->authorizeManagement();
         $universities = University::withCount('departments')->get()->latest();
         return Inertia::render('admin/universities', compact('universities'));
     }
@@ -21,6 +22,7 @@ class UniversityController extends Controller
      */
     public function create()
     {
+        $this->authorizeManagement();
         return Inertia::render('admin/universities/create');
     }
 
@@ -29,6 +31,7 @@ class UniversityController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorizeManagement();
         //
     }
 
@@ -37,6 +40,7 @@ class UniversityController extends Controller
      */
     public function show(string $id)
     {
+        $this->authorizeManagement();
         //
     }
 
@@ -45,6 +49,7 @@ class UniversityController extends Controller
      */
     public function edit(string $id)
     {
+        $this->authorizeManagement();
         //
     }
 
@@ -53,6 +58,7 @@ class UniversityController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        $this->authorizeManagement();
         //
     }
 
@@ -61,6 +67,20 @@ class UniversityController extends Controller
      */
     public function destroy(string $id)
     {
+        $this->authorizeManagement();
         //
+    }
+
+    private function authorizeManagement(): void
+    {
+        abort_unless(
+            in_array(
+                DashboardController::primaryRole(auth()->user()->roles()->pluck('slug')),
+                ['uni_admin', 'system_admin'],
+                true
+            ),
+            403,
+            'You are not allowed to manage universities.'
+        );
     }
 }

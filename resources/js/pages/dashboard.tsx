@@ -66,9 +66,10 @@ export default function DashboardPage() {
         <StudentDashboard name={name} dashboardData={props.dashboardData as StudentDashboardData} />
       )}
 
-      {role === "supervisor" && (
+      {(role === "supervisor" || role === "university_supervisor") && (
         <SupervisorDashboard
           name={name}
+          role={role}
           dashboardData={props.dashboardData as SupervisorDashboardData}
         />
       )}

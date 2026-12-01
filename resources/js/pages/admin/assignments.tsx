@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { router, usePage } from "@inertiajs/react";
 import {
   AlertTriangle,
   Building2,
@@ -53,9 +54,56 @@ import {
   type MockInternship,
 } from "@/lib/mock-data";
 
+type CohortRow = {
+  placementId?: string;
+  organizationId?: string;
+  universityId?: string | undefined;
+  studentId: string;
+  regNo: string;
+  name: string;
+  course: string;
+  company: string;
+  department: string;
+};
+
 export default function AssignmentsPage() {
-  const [supervisorsList, setSupervisorsList] = useState<MockSupervisor[]>(getStoredSupervisors);
-  const [internshipsList, setInternshipsList] = useState<MockInternship[]>(getStoredInternships);
+  const { props } = usePage<{ assignments?: any[]; supervisors?: any[] }>();
+  const serverBacked = props.assignments !== undefined;
+  const mapSupervisor = (s: any): MockSupervisor => ({
+    id: String(s.id),
+    full_name: s.user?.name ?? "Supervisor",
+    email: s.user?.email ?? "",
+    phone: s.phone ?? "",
+    type: s.type === "university" ? "university" : "organization",
+    title: s.job_title ?? "",
+    organization_name: s.organization?.name,
+    university_name: s.university?.name,
+    organization_id: s.organization_id ? String(s.organization_id) : undefined,
+    university_id: s.university_id ? String(s.university_id) : undefined,
+    faculty_department: s.department ?? "",
+    assigned_student_ids: [],
+  });
+  const mapPlacement = (p: any): MockInternship => ({
+    id: String(p.id),
+    student_id: String(p.student_id),
+    organization_id: String(p.organization_id),
+    supervisor_id: p.supervisor_id ? String(p.supervisor_id) : "",
+    academic_supervisor_id: p.university_supervisor_id
+      ? String(p.university_supervisor_id)
+      : "",
+    position: p.description ?? "",
+    department: p.organization?.industry ?? "",
+    start_date: p.start_date ? String(p.start_date).slice(0, 10) : "",
+    end_date: p.end_date ? String(p.end_date).slice(0, 10) : "",
+    required_days: 0,
+    status: p.status ?? "pending",
+  });
+  const [supervisorsList, setSupervisorsList] = useState<MockSupervisor[]>(() =>
+    props.supervisors !== undefined ? props.supervisors.map(mapSupervisor) : getStoredSupervisors(),
+  );
+  const [internshipsList, setInternshipsList] = useState<MockInternship[]>(() =>
+    props.assignments !== undefined ? props.assignments.map(mapPlacement) : getStoredInternships(),
+  );
   const [assignOpen, setAssignOpen] = useState(false);
   const [credentialModalStudent, setCredentialModalStudent] = useState<{
     student: {
@@ -72,19 +120,26 @@ export default function AssignmentsPage() {
 
   // Form state
   const [studentId, setStudentId] = useState("student-4");
+  const [placementId, setPlacementId] = useState("");
   const [orgSupervisorId, setOrgSupervisorId] = useState("");
   const [academicSupervisorId, setAcademicSupervisorId] = useState("");
 
   useEffect(() => {
+    if (props.supervisors !== undefined) setSupervisorsList(props.supervisors.map(mapSupervisor));
+    if (props.assignments !== undefined) setInternshipsList(props.assignments.map(mapPlacement));
+  }, [props.assignments, props.supervisors]);
+
+  useEffect(() => {
     const handler = () => {
+      if (serverBacked) return;
       setSupervisorsList(getStoredSupervisors());
       setInternshipsList(getStoredInternships());
     };
     window.addEventListener("internflow-data-change", handler);
     return () => window.removeEventListener("internflow-data-change", handler);
-  }, []);
+  }, [serverBacked]);
 
-  const universityCohort = [
+  const demoCohort: CohortRow[] = [
     {
       studentId: "student-1",
       regNo: "CS/2021/0042",
@@ -119,12 +174,43 @@ export default function AssignmentsPage() {
     },
   ];
 
-  const orgSupervisors = supervisorsList.filter((s) => s.type === "organization");
-  const uniSupervisors = supervisorsList.filter((s) => s.type === "university");
+  const universityCohort: CohortRow[] = serverBacked
+    ? (props.assignments ?? []).map((p: any) => ({
+        placementId: String(p.id),
+        organizationId: String(p.organization_id),
+        universityId: p.student?.program?.department?.university_id
+          ? String(p.student.program.department.university_id)
+          : undefined,
+        studentId: String(p.student_id),
+        regNo: p.student?.student_number ?? `STU-${p.student_id}`,
+        name: p.student?.user?.name ?? "Student",
+        course: p.student?.program?.name ?? "Program",
+        company: p.organization?.name ?? "Organization",
+        department: p.organization?.industry ?? "",
+      }))
+    : demoCohort;
+
+  const selectedRow = universityCohort.find(
+    (item) => item.placementId === placementId || item.studentId === studentId,
+  );
+  const orgSupervisors = supervisorsList.filter(
+    (s) =>
+      s.type === "organization"
+      && (!serverBacked || String(s.organization_id) === selectedRow?.organizationId),
+  );
+  const uniSupervisors = supervisorsList.filter(
+    (s) =>
+      s.type === "university"
+      && (!serverBacked || String(s.university_id) === selectedRow?.universityId),
+  );
 
   const openAssignModal = (id: string) => {
-    const intern = internshipsList.find((i) => i.student_id === id);
-    setStudentId(id);
+    const row = universityCohort.find((item) => item.placementId === id || item.studentId === id);
+    const intern = internshipsList.find(
+      (i) => i.id === row?.placementId || i.student_id === id,
+    );
+    setStudentId(row?.studentId ?? id);
+    setPlacementId(row?.placementId ?? intern?.id ?? "");
     setOrgSupervisorId(intern?.supervisor_id ?? "");
     setAcademicSupervisorId(intern?.academic_supervisor_id ?? "");
     setAssignOpen(true);
@@ -135,6 +221,23 @@ export default function AssignmentsPage() {
       toast.error("Please select a student");
       return;
     }
+    if (serverBacked && placementId) {
+      router.put(
+        `/assignments/${placementId}`,
+        {
+          supervisor_id: orgSupervisorId || null,
+          university_supervisor_id: academicSupervisorId || null,
+        },
+        {
+          preserveScroll: true,
+          onSuccess: () => toast.success("Both supervisors assigned to the placement."),
+          onError: () => toast.error("Could not save supervisor assignments."),
+        },
+      );
+      setAssignOpen(false);
+      return;
+    }
+
     assignSupervisors(studentId, orgSupervisorId, academicSupervisorId);
     setSupervisorsList(getStoredSupervisors());
     setInternshipsList(getStoredInternships());
@@ -148,12 +251,16 @@ export default function AssignmentsPage() {
 
   // Metrics
   const dualAssignedCount = universityCohort.filter((student) => {
-    const intern = internshipsList.find((i) => i.student_id === student.studentId);
+    const intern = internshipsList.find(
+      (i) => i.id === student.placementId || i.student_id === student.studentId,
+    );
     return intern?.supervisor_id && intern?.academic_supervisor_id;
   }).length;
 
   const missingAcademicCount = universityCohort.filter((student) => {
-    const intern = internshipsList.find((i) => i.student_id === student.studentId);
+    const intern = internshipsList.find(
+      (i) => i.id === student.placementId || i.student_id === student.studentId,
+    );
     return !intern?.academic_supervisor_id;
   }).length;
 
@@ -170,7 +277,11 @@ export default function AssignmentsPage() {
         </div>
 
         <Button
-          onClick={() => openAssignModal("student-4")}
+          onClick={() => {
+            const first = universityCohort[0];
+            if (first) openAssignModal(first.placementId ?? first.studentId);
+          }}
+          disabled={universityCohort.length === 0}
           size="sm"
           className="rounded-lg font-medium text-xs h-9 shrink-0"
         >
@@ -184,7 +295,7 @@ export default function AssignmentsPage() {
         <KpiCard label="Total Placed Candidates" value={universityCohort.length} />
         <KpiCard
           label="Dual-Supervised Rate"
-          value={`${Math.round((dualAssignedCount / universityCohort.length) * 100)}%`}
+          value={`${universityCohort.length ? Math.round((dualAssignedCount / universityCohort.length) * 100) : 0}%`}
         />
         <KpiCard label="Missing Academic Assessor" value={missingAcademicCount} />
         <KpiCard label="Available Supervisors" value={supervisorsList.length} />
@@ -206,15 +317,17 @@ export default function AssignmentsPage() {
               <TableRow>
                 <TableHead>Candidate</TableHead>
                 <TableHead>Host Organization</TableHead>
-                <TableHead>Field Supervisor & University-Issued Login</TableHead>
-                <TableHead>University Assessor</TableHead>
+                <TableHead>Organization Field Supervisor</TableHead>
+                <TableHead>University Supervisor</TableHead>
                 <TableHead>Supervision Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {universityCohort.map((student) => {
-                const intern = internshipsList.find((i) => i.student_id === student.studentId);
+                const intern = internshipsList.find(
+                  (i) => i.id === student.placementId || i.student_id === student.studentId,
+                );
                 const orgSup = supervisorsList.find((s) => s.id === intern?.supervisor_id);
                 const academicSup = supervisorsList.find(
                   (s) => s.id === intern?.academic_supervisor_id,
@@ -222,7 +335,7 @@ export default function AssignmentsPage() {
                 const isComplete = orgSup && academicSup;
 
                 return (
-                  <TableRow key={student.studentId}>
+                  <TableRow key={student.placementId ?? student.studentId}>
                     <TableCell className="font-semibold text-foreground">
                       <div>
                         <p>{student.name}</p>
@@ -274,20 +387,22 @@ export default function AssignmentsPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() =>
-                            setCredentialModalStudent({ student, orgSup, academicSup })
-                          }
-                          className="text-xs h-7.5"
-                        >
-                          <KeyRound className="mr-1 size-3" /> Credentials
-                        </Button>
+                        {!serverBacked && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() =>
+                              setCredentialModalStudent({ student, orgSup, academicSup })
+                            }
+                            className="text-xs h-7.5"
+                          >
+                            <KeyRound className="mr-1 size-3" /> Credentials
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => openAssignModal(student.studentId)}
+                          onClick={() => openAssignModal(student.placementId ?? student.studentId)}
                           className="text-xs h-7.5"
                         >
                           Pair Mentors →
@@ -319,13 +434,30 @@ export default function AssignmentsPage() {
           <div className="space-y-4 py-2">
             <div className="space-y-1">
               <Label className="text-xs font-semibold">Student Candidate *</Label>
-              <Select value={studentId} onValueChange={setStudentId}>
+              <Select
+                value={serverBacked ? placementId : studentId}
+                onValueChange={(value) => {
+                  const row = universityCohort.find(
+                    (item) => item.placementId === value || item.studentId === value,
+                  );
+                  setStudentId(row?.studentId ?? value);
+                  setPlacementId(row?.placementId ?? "");
+                  const assignment = internshipsList.find(
+                    (item) => item.id === row?.placementId || item.student_id === row?.studentId,
+                  );
+                  setOrgSupervisorId(assignment?.supervisor_id ?? "");
+                  setAcademicSupervisorId(assignment?.academic_supervisor_id ?? "");
+                }}
+              >
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue placeholder="Choose candidate" />
                 </SelectTrigger>
                 <SelectContent>
                   {universityCohort.map((s) => (
-                    <SelectItem key={s.studentId} value={s.studentId}>
+                    <SelectItem
+                      key={s.placementId ?? s.studentId}
+                      value={serverBacked ? s.placementId ?? s.studentId : s.studentId}
+                    >
                       {s.name} ({s.regNo}) • {s.company}
                     </SelectItem>
                   ))}
@@ -342,7 +474,7 @@ export default function AssignmentsPage() {
                   variant="outline"
                   className="text-[9px] border-amber-300 text-amber-700 bg-amber-50"
                 >
-                  University Login Issued
+                  Field Supervisor
                 </Badge>
               </div>
               <Select value={orgSupervisorId} onValueChange={setOrgSupervisorId}>
@@ -358,15 +490,14 @@ export default function AssignmentsPage() {
                 </SelectContent>
               </Select>
               <p className="text-[11px] text-muted-foreground pt-0.5">
-                Assigning this organization pairs the company's designated Field Supervisor and
-                issues a login tied to this intern.
+              The field supervisor must belong to this placement&apos;s host organization.
               </p>
             </div>
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-semibold">
-                  University Academic Supervisor (Faculty)
+                  University Supervisor
                 </Label>
                 <Badge
                   variant="outline"
@@ -392,8 +523,7 @@ export default function AssignmentsPage() {
             <div className="p-3 rounded-xl bg-muted/50 border border-border/60 text-xs text-muted-foreground space-y-1">
               <p className="font-semibold text-foreground">Accreditation Mandate:</p>
               <p className="text-[11px]">
-                Both mentors will receive logbook review notifications and submit separate
-                evaluations prior to degree audit.
+              Both supervisors can review assigned placement activity and submit evaluations.
               </p>
             </div>
 
@@ -417,7 +547,7 @@ export default function AssignmentsPage() {
       {/* ── View Dispatched University Credentials Modal ── */}
       <Dialog
         open={!!credentialModalStudent}
-        onOpenChange={(open: string) => !open && setCredentialModalStudent(null)}
+        onOpenChange={(open) => !open && setCredentialModalStudent(null)}
       >
         <DialogContent className="max-w-md">
           <DialogHeader>

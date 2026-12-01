@@ -8,6 +8,14 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (
+            Schema::hasColumn('students', 'user_id')
+            && Schema::hasColumn('students', 'program_id')
+            && Schema::hasColumn('students', 'student_number')
+        ) {
+            return;
+        }
+
         Schema::table('students', function (Blueprint $table) {
             $table->dropUnique(['email']);
             $table->dropColumn(['name', 'email']);
