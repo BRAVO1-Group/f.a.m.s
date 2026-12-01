@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 type AccountRole = "student" | "supervisor" | "uni_admin";
+type UniversityOption = { id: number; name: string };
 
 const accountRoles = [
   {
@@ -42,13 +43,14 @@ const accountRoles = [
   },
 ] as const;
 
-export default function RegisterPage() {
+export default function RegisterPage({ universities }: { universities: UniversityOption[] }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
 
   const { data, setData, post, processing, errors } = useForm({
     name: "",
     email: "",
+    university_id: "",
     role: "" as AccountRole | "",
     password: "",
     password_confirmation: "",
@@ -135,6 +137,27 @@ export default function RegisterPage() {
                   </div>
 
                   {errors.role && <p className="text-xs text-destructive">{errors.role}</p>}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="university_id">University</Label>
+                  <select
+                    id="university_id"
+                    value={data.university_id}
+                    onChange={(event) => setData("university_id", event.target.value)}
+                    required
+                    className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  >
+                    <option value="">Select your university</option>
+                    {universities.map((university) => (
+                      <option key={university.id} value={university.id}>
+                        {university.name}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.university_id && (
+                    <p className="text-xs text-destructive">{errors.university_id}</p>
+                  )}
                 </div>
 
                 {/* FULL NAME */}

@@ -30,6 +30,10 @@ class CreateNewUser implements CreatesNewUsers
                 'string',
                 Rule::in(['student', 'supervisor', 'uni_admin']),
             ],
+            'university_id' => [
+                'required',
+                Rule::exists('universities', 'id')->where('status', 'active'),
+            ],
             'password' => $this->passwordRules(),
         ])->validate();
 
@@ -39,6 +43,7 @@ class CreateNewUser implements CreatesNewUsers
             $user = User::create([
                 'name' => $input['name'],
                 'email' => $input['email'],
+                'university_id' => $input['university_id'],
                 'password' => Hash::make($input['password']),
             ]);
 
