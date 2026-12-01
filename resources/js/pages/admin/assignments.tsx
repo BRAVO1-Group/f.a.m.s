@@ -431,7 +431,7 @@ export default function AssignmentsPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
+          <div className="min-w-0 space-y-4 py-2">
             <div className="space-y-1">
               <Label className="text-xs font-semibold">Student Candidate *</Label>
               <Select
