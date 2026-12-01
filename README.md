@@ -271,6 +271,10 @@ intern-flow/
 | `npm run format`  | Runs Prettier across all project files                            |
 | `npm run lint`    | Performs ESLint static code analysis                              |
 
+The generated Laravel/Vite assets in `public/build/` are not committed. Run
+`npm run build` on a fresh checkout before serving without the Vite dev server;
+`composer setup` already includes this build step.
+
 ---
 
 ## Demo Personas & Test Credentials

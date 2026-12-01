@@ -72,7 +72,7 @@ export default function SupervisorsPage() {
         university_name: s.university?.name,
         organization_id: s.organization_id ? String(s.organization_id) : undefined,
         university_id: s.university_id ? String(s.university_id) : undefined,
-        faculty_department: s.department ?? "Operations",
+        faculty_department: s.department ?? undefined,
         assigned_student_ids: [
           ...(s.placements ?? []),
           ...(s.university_placements ?? []),
@@ -96,7 +96,7 @@ export default function SupervisorsPage() {
   const [phone, setPhone] = useState("");
   const [title, setTitle] = useState("Senior Lead Architect & Host Field Supervisor");
   const [orgOrUni, setOrgOrUni] = useState(props.organizations?.[0]?.name ?? "");
-  const [deptOrFaculty, setDeptOrFaculty] = useState("Product Engineering");
+  const [deptOrFaculty, setDeptOrFaculty] = useState("");
 
   useEffect(() => {
     if (props.supervisors !== undefined) {
@@ -111,7 +111,7 @@ export default function SupervisorsPage() {
         university_name: s.university?.name,
         organization_id: s.organization_id ? String(s.organization_id) : undefined,
         university_id: s.university_id ? String(s.university_id) : undefined,
-        faculty_department: s.department ?? "Operations",
+        faculty_department: s.department ?? undefined,
         assigned_student_ids: [
           ...(s.placements ?? []),
           ...(s.university_placements ?? []),
@@ -143,7 +143,7 @@ export default function SupervisorsPage() {
         ? sup.university_name ?? ""
         : sup.organization_name ?? "",
     );
-    setDeptOrFaculty(sup.faculty_department || "Engineering");
+    setDeptOrFaculty(sup.faculty_department ?? "");
     setCreateOpen(true);
   };
 
@@ -169,7 +169,7 @@ export default function SupervisorsPage() {
       organization_id: supervisorType === "organization" ? affiliation?.id : null,
       organization_name: supervisorType === "organization" ? orgOrUni : null,
       university_id: supervisorType === "university" ? affiliation?.id : null,
-      department: deptOrFaculty.trim() || "Engineering",
+      department: deptOrFaculty.trim() || null,
     };
 
     if (editingSupervisorId) {
@@ -198,7 +198,7 @@ export default function SupervisorsPage() {
         title: title.trim(),
         organization_name: supervisorType === "organization" ? orgOrUni : undefined,
         university_name: supervisorType === "university" ? orgOrUni : undefined,
-        faculty_department: deptOrFaculty.trim() || "Engineering",
+        faculty_department: deptOrFaculty.trim() || undefined,
       });
       setSupervisorsList(getStoredSupervisors());
 
@@ -218,6 +218,7 @@ export default function SupervisorsPage() {
         setPhone("");
         setTitle("");
         setOrgOrUni("");
+        setDeptOrFaculty("");
         return;
       }
 
@@ -229,7 +230,7 @@ export default function SupervisorsPage() {
         title: title.trim(),
         organization_name: supervisorType === "organization" ? orgOrUni : undefined,
         university_name: supervisorType === "university" ? orgOrUni : undefined,
-        faculty_department: deptOrFaculty.trim() || "Engineering",
+        faculty_department: deptOrFaculty.trim() || undefined,
       });
 
       setSupervisorsList(getStoredSupervisors());
@@ -244,6 +245,7 @@ export default function SupervisorsPage() {
     setEmail("");
     setPhone("");
     setTitle("Senior Lead Architect & Host Field Supervisor");
+    setDeptOrFaculty("");
   };
 
   const filtered = supervisorsList.filter((s) => {
@@ -286,6 +288,7 @@ export default function SupervisorsPage() {
             setSupervisorType("organization");
             setTitle("Host Field Supervisor");
             setOrgOrUni(props.organizations?.[0]?.name ?? "");
+            setDeptOrFaculty("");
             setCreateOpen(true);
           }}
           size="sm"
@@ -389,7 +392,7 @@ export default function SupervisorsPage() {
                         {isOrg ? sup.organization_name : sup.university_name}
                       </p>
                       <p className="text-[11px] text-muted-foreground line-clamp-1">
-                        {sup.faculty_department}
+                        {sup.faculty_department || "Department not specified"}
                       </p>
                     </div>
 
@@ -463,6 +466,7 @@ export default function SupervisorsPage() {
                 setSupervisorType("organization");
                 setTitle("Host Field Supervisor");
                 setOrgOrUni(props.organizations?.[0]?.name ?? "");
+                setDeptOrFaculty("");
                 setCreateOpen(true);
               }}
             />
@@ -542,7 +546,7 @@ export default function SupervisorsPage() {
                 </div>
                 <div className="flex justify-between items-center text-xs">
                   <span className="text-muted-foreground">Department:</span>
-                  <span>{selectedSupervisorCreds.faculty_department}</span>
+                  <span>{selectedSupervisorCreds.faculty_department || "Not specified"}</span>
                 </div>
               </div>
 
@@ -641,6 +645,7 @@ export default function SupervisorsPage() {
                   setSupervisorType(value);
                   setOrgOrUni("");
                   setTitle(value === "university" ? "University Supervisor" : "Host Field Supervisor");
+                  setDeptOrFaculty("");
                 }}
               >
                 <SelectTrigger className="h-9 text-xs">
@@ -716,6 +721,22 @@ export default function SupervisorsPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
+                className="h-9 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">
+                {supervisorType === "university" ? "Faculty / Department" : "Department / Unit"}
+              </Label>
+              <Input
+                placeholder={
+                  supervisorType === "university"
+                    ? "e.g. School of Computing"
+                    : "e.g. Engineering or Operations"
+                }
+                value={deptOrFaculty}
+                onChange={(e) => setDeptOrFaculty(e.target.value)}
                 className="h-9 text-xs"
               />
             </div>

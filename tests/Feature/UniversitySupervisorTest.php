@@ -39,11 +39,13 @@ class UniversitySupervisorTest extends TestCase
             'name' => 'Academic Supervisor',
             'email' => 'academic@example.test',
             'job_title' => 'Faculty Supervisor',
+            'department' => 'School of Computing',
         ])->assertRedirect();
 
         $supervisor = Supervisor::with('user.roles')->where('type', 'university')->firstOrFail();
         $this->assertSame($university->id, $supervisor->university_id);
         $this->assertNull($supervisor->organization_id);
+        $this->assertSame('School of Computing', $supervisor->department);
         $this->assertSame($university->id, $supervisor->user->university_id);
         $this->assertTrue($supervisor->user->roles->contains('slug', 'university_supervisor'));
 
@@ -59,6 +61,27 @@ class UniversitySupervisorTest extends TestCase
             'milestones:certify',
             'assessments:grade',
         ], $universityRolePermissions);
+    }
+
+    public function test_missing_supervisor_department_is_not_filled_with_a_default(): void
+    {
+        $university = $this->createUniversity('UnspecifiedDepartment');
+        $admin = User::factory()->create(['university_id' => $university->id]);
+        $admin->roles()->attach(Role::where('slug', 'uni_admin')->value('id'));
+
+        $this->actingAs($admin)->post('/supervisors', [
+            'type' => 'university',
+            'university_id' => $university->id,
+            'name' => 'Academic Supervisor',
+            'email' => 'academic-unspecified@example.test',
+            'job_title' => 'Faculty Supervisor',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('supervisors', [
+            'type' => 'university',
+            'university_id' => $university->id,
+            'department' => null,
+        ]);
     }
 
     public function test_university_supervisor_can_only_be_assigned_to_a_student_from_their_university(): void
