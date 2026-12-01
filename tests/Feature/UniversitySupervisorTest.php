@@ -162,6 +162,8 @@ class UniversitySupervisorTest extends TestCase
                 ->component('review')
                 ->has('logbooks', 1)
                 ->where('logbooks.0.student_id', (string) $studentOne->id)
+                ->has('students', 1)
+                ->where('students.0.student_number', $studentOne->student_number)
             );
     }
 

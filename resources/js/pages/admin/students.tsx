@@ -1,13 +1,23 @@
 import { useEffect, useState } from "react";
-import { Link, usePage } from "@inertiajs/react";
-import { BookOpen, ChevronRight, Search, Users } from "lucide-react";
+import { Link, useForm, usePage } from "@inertiajs/react";
+import { BookOpen, ChevronRight, Search, UserPlus, Users } from "lucide-react";
+import { toast } from "sonner";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { useAppUser } from "@/lib/app-user";
@@ -20,14 +30,30 @@ export default function StudentsPage() {
   const { userId, role } = useAppUser();
   const { props } = usePage<{
     students?: any[];
+    programs?: Array<{
+      id: number;
+      name: string;
+      code?: string | null;
+      department?: { name: string } | null;
+    }>;
     supervisor?: {
       organization?: { name: string } | null;
       university?: { name: string } | null;
     } | null;
   }>();
   const serverBacked = props.students !== undefined;
+  const canCreateStudents = serverBacked && (role === "uni_admin" || role === "system_admin");
   const [supervisorsList, setSupervisorsList] = useState<MockSupervisor[]>(getStoredSupervisors);
   const [search, setSearch] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const studentForm = useForm({
+    name: "",
+    email: "",
+    student_number: "",
+    phone: "",
+    year_of_study: 3,
+    program_id: props.programs?.[0]?.id.toString() ?? "",
+  });
 
   useEffect(() => {
     const handler = () => {
@@ -128,6 +154,20 @@ export default function StudentsPage() {
       props.supervisor?.organization?.name ??
       "Student Placement Management"
     : mockSupervisor?.organization_name ?? "Host Organization";
+  const programs = props.programs ?? [];
+
+  const handleCreateStudent = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    studentForm.post("/students", {
+      preserveScroll: true,
+      onSuccess: () => {
+        toast.success("Student account created");
+        setCreateOpen(false);
+        studentForm.reset();
+      },
+      onError: () => toast.error("Could not create student account"),
+    });
+  };
 
   const filtered = scopedCohort.filter((s) => {
     if (search) {
@@ -161,14 +201,24 @@ export default function StudentsPage() {
       <div className="flex flex-col gap-4 border-b border-border/50 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            {supervisorLabel}
+            {canCreateStudents ? "Account Management" : supervisorLabel}
           </p>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
-            Assigned Student Interns
+            {canCreateStudents ? "Student Accounts" : "Assigned Student Interns"}
           </h1>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {canCreateStudents && (
+            <Button
+              onClick={() => setCreateOpen(true)}
+              size="sm"
+              className="h-9 rounded-lg text-xs font-medium gap-1.5"
+            >
+              <UserPlus className="size-3.5" />
+              Create Student Account
+            </Button>
+          )}
           <Button
             asChild
             size="sm"
@@ -213,6 +263,12 @@ export default function StudentsPage() {
           icon={Users}
           title="No Matching Student Interns"
           description="No assigned interns match your current search query."
+          {...(canCreateStudents && !search
+            ? {
+                actionLabel: "Create Student Account",
+                onAction: () => setCreateOpen(true),
+              }
+            : {})}
           secondaryAction={
             search ? (
               <Button
@@ -293,6 +349,155 @@ export default function StudentsPage() {
             );
           })}
         </div>
+      )}
+
+      {canCreateStudents && (
+        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <UserPlus className="size-5 text-primary" />
+                Create Student Account
+              </DialogTitle>
+              <DialogDescription className="text-xs leading-relaxed">
+                Create the student login and academic profile. The student will be linked to the
+                selected program.
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleCreateStudent} className="space-y-4 py-2">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="student-name" className="text-xs font-semibold">
+                    Full name *
+                  </Label>
+                  <Input
+                    id="student-name"
+                    value={studentForm.data.name}
+                    onChange={(event) => studentForm.setData("name", event.target.value)}
+                    required
+                    maxLength={255}
+                    autoComplete="name"
+                  />
+                  {studentForm.errors.name && (
+                    <p className="text-xs text-destructive">{studentForm.errors.name}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="student-email" className="text-xs font-semibold">
+                    Email *
+                  </Label>
+                  <Input
+                    id="student-email"
+                    type="email"
+                    value={studentForm.data.email}
+                    onChange={(event) => studentForm.setData("email", event.target.value)}
+                    required
+                    maxLength={255}
+                    autoComplete="email"
+                  />
+                  {studentForm.errors.email && (
+                    <p className="text-xs text-destructive">{studentForm.errors.email}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="student-number" className="text-xs font-semibold">
+                    Student / registration number *
+                  </Label>
+                  <Input
+                    id="student-number"
+                    value={studentForm.data.student_number}
+                    onChange={(event) => studentForm.setData("student_number", event.target.value)}
+                    required
+                    maxLength={100}
+                  />
+                  {studentForm.errors.student_number && (
+                    <p className="text-xs text-destructive">{studentForm.errors.student_number}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="student-phone" className="text-xs font-semibold">
+                    Phone
+                  </Label>
+                  <Input
+                    id="student-phone"
+                    type="tel"
+                    value={studentForm.data.phone}
+                    onChange={(event) => studentForm.setData("phone", event.target.value)}
+                    maxLength={50}
+                    autoComplete="tel"
+                  />
+                  {studentForm.errors.phone && (
+                    <p className="text-xs text-destructive">{studentForm.errors.phone}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="student-program" className="text-xs font-semibold">
+                    Program
+                  </Label>
+                  <select
+                    id="student-program"
+                    value={studentForm.data.program_id}
+                    onChange={(event) => studentForm.setData("program_id", event.target.value)}
+                    required={programs.length > 0}
+                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  >
+                    <option value="">
+                      {programs.length > 0 ? "Select a program" : "No active programs available"}
+                    </option>
+                    {programs.map((program) => (
+                      <option key={program.id} value={program.id}>
+                        {program.name}
+                        {program.department?.name ? ` — ${program.department.name}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  {studentForm.errors.program_id && (
+                    <p className="text-xs text-destructive">{studentForm.errors.program_id}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="student-year" className="text-xs font-semibold">
+                    Year of study
+                  </Label>
+                  <Input
+                    id="student-year"
+                    type="number"
+                    min={1}
+                    max={6}
+                    required
+                    value={studentForm.data.year_of_study}
+                    onChange={(event) =>
+                      studentForm.setData("year_of_study", Number(event.target.value))
+                    }
+                  />
+                  {studentForm.errors.year_of_study && (
+                    <p className="text-xs text-destructive">{studentForm.errors.year_of_study}</p>
+                  )}
+                </div>
+              </div>
+
+              <DialogFooter className="gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setCreateOpen(false)}
+                  disabled={studentForm.processing}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={studentForm.processing}>
+                  {studentForm.processing ? "Creating..." : "Create Student"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

@@ -7,6 +7,7 @@ use App\Models\Evaluation;
 use App\Models\Logbook;
 use App\Models\Organization;
 use App\Models\Placement;
+use App\Models\Program;
 use App\Models\Student;
 use App\Models\Supervisor;
 use App\Models\User;
@@ -83,6 +84,18 @@ class HomeController extends Controller
 
         $user = auth()->user();
         $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
+        $programs = collect();
+        if (in_array($role, ['uni_admin', 'system_admin'], true)) {
+            $programQuery = Program::with('department')->where('status', 'active');
+            if ($role === 'uni_admin') {
+                $programQuery->whereHas(
+                    'department',
+                    fn ($query) => $query->where('university_id', $user->university_id)
+                );
+            }
+            $programs = $programQuery->orderBy('name')->get();
+        }
+
         if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
             $assignmentColumn = $role === 'university_supervisor'
                 ? 'university_supervisor_id'
@@ -111,6 +124,7 @@ class HomeController extends Controller
         return Inertia::render('admin/students', [
             'students' => $students,
             'supervisor' => $supervisor,
+            'programs' => $programs,
         ]);
     }
 

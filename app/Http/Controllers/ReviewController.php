@@ -38,6 +38,7 @@ class ReviewController extends Controller
                 'id' => (string) $student->id,
                 'full_name' => $student->user->name,
                 'email' => $student->user->email,
+                'student_number' => $student->student_number,
                 'course' => $student->program?->name,
             ]);
 
@@ -67,6 +68,7 @@ class ReviewController extends Controller
                 'id' => (string) $logbook->placement->student->id,
                 'full_name' => $logbook->placement->student->user->name,
                 'email' => $logbook->placement->student->user->email,
+                'student_number' => $logbook->placement->student->student_number,
                 'course' => $logbook->placement->student->program?->name,
             ]],
         ]);
@@ -232,6 +234,7 @@ class ReviewController extends Controller
                 'id' => (string) $student->id,
                 'full_name' => $student->user->name,
                 'email' => $student->user->email,
+                'student_number' => $student->student_number,
                 'course' => $student->program?->name,
             ],
             'title' => $logbook->title ?? 'Daily activity',

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Link, router, usePage } from "@inertiajs/react";
 import {
   AlertTriangle,
+  ArrowLeft,
   Calendar,
   Check,
   CheckCircle2,
@@ -41,6 +42,7 @@ type ReviewActivity = {
     id: string;
     full_name: string;
     email: string;
+    student_number: string | null;
     course: string | null;
   };
   title: string;
@@ -63,7 +65,7 @@ type ReviewPageProps = {
   students: ReviewActivity["student"][];
 };
 
-type FilterType = "submitted" | "approved" | "needs_correction";
+type FilterType = "all" | "submitted" | "approved" | "needs_correction";
 
 function statusLabel(status: ReviewActivity["status"]) {
   if (status === "approved") return "Approved & Signed Off";
@@ -84,13 +86,18 @@ function statusPillClass(status: ReviewActivity["status"]) {
 export default function ReviewPage() {
   const { role } = useAppUser();
   const { props, url } = usePage<ReviewPageProps>();
+  const isAdmin = role === "org_admin" || role === "uni_admin" || role === "system_admin";
+  const isSupervisor =
+    role === "supervisor" || role === "university_supervisor" || role === "org_admin";
   const initialStudent = useMemo(() => {
     const query = url.split("?")[1] ?? "";
     return new URLSearchParams(query).get("student") || "all";
   }, [url]);
 
-  const [filter, setFilter] = useState<FilterType>("submitted");
-  const [menteeFilter, setMenteeFilter] = useState<string>(initialStudent);
+  const [filter, setFilter] = useState<FilterType>(isAdmin ? "all" : "submitted");
+  const [menteeFilter, setMenteeFilter] = useState<string>(
+    isAdmin && initialStudent === "all" ? "" : initialStudent,
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Record<string, string>>({});
@@ -100,8 +107,6 @@ export default function ReviewPage() {
     status: "approved" | "needs_correction";
   } | null>(null);
 
-  const isSupervisor =
-    role === "supervisor" || role === "university_supervisor" || role === "org_admin";
   const assignedStudentIds = useMemo(
     () => props.students.map((student) => student.id),
     [props.students],
@@ -118,10 +123,10 @@ export default function ReviewPage() {
 
   const studentScopedActivities = useMemo(
     () =>
-      menteeFilter === "all"
+      menteeFilter === "all" || (isAdmin && !menteeFilter)
         ? scopedActivities
         : scopedActivities.filter((a) => a.student_id === menteeFilter),
-    [scopedActivities, menteeFilter],
+    [scopedActivities, menteeFilter, isAdmin],
   );
 
   const pendingCount = studentScopedActivities.filter((a) => a.status === "submitted").length;
@@ -142,7 +147,7 @@ export default function ReviewPage() {
     const q = searchQuery.trim().toLowerCase();
     return studentScopedActivities
       .filter((a) => {
-        if (a.status !== filter) return false;
+        if (filter !== "all" && a.status !== filter) return false;
         if (q) {
           const studentName = nameOf(a.student_id).toLowerCase();
           return (
@@ -156,6 +161,21 @@ export default function ReviewPage() {
       })
       .sort((a, b) => ((a.submitted_at ?? "") < (b.submitted_at ?? "") ? 1 : -1));
   }, [studentScopedActivities, filter, searchQuery, nameOf]);
+
+  const matchingStudents = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return [...props.students]
+      .filter((student) => {
+        if (!query) return true;
+        return [
+          student.full_name,
+          student.email,
+          student.student_number ?? "",
+          student.course ?? "",
+        ].some((value) => value.toLowerCase().includes(query));
+      })
+      .sort((a, b) => a.full_name.localeCompare(b.full_name));
+  }, [props.students, searchQuery]);
 
   const selectedActivity = useMemo(
     () => rows.find((a) => a.id === selectedId) ?? rows[0] ?? null,
@@ -231,18 +251,19 @@ export default function ReviewPage() {
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary" className="text-xs font-semibold">
-                Field Supervision
+                {isAdmin ? "Student Review" : "Field Supervision"}
               </Badge>
               <span className="text-xs text-muted-foreground">
                 Logbook Sign-Off &amp; Host Field Supervisor Comments
               </span>
             </div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Logbook Review Queue
+              {isAdmin ? "Student Logbooks" : "Logbook Review Queue"}
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
-              Inspect submitted student logbooks, verify shift hours and tools utilized, and write
-              your official Host Field Supervisor comment before signing off.
+              {isAdmin
+                ? "Choose a student to view their logbook submissions and review each entry."
+                : "Inspect submitted student logbooks, verify shift hours and tools utilized, and write your official Host Field Supervisor comment before signing off."}
             </p>
           </div>
 
@@ -253,7 +274,9 @@ export default function ReviewPage() {
               variant="outline"
               className="h-9 rounded-lg text-xs font-medium"
             >
-              <Link href="/students">Assigned Interns ({assignedStudents.length})</Link>
+              <Link href="/students">
+                {isAdmin ? "Student Accounts" : "Assigned Interns"} ({assignedStudents.length})
+              </Link>
             </Button>
             <Button
               asChild
@@ -274,11 +297,111 @@ export default function ReviewPage() {
         <KpiCard label="Revisions Requested" value={correctionsCount} unit="entries" />
       </div>
 
+      {isAdmin && !menteeFilter && (
+        <Card className="rounded-xl border border-border/60 bg-card">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Choose a student</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Select a student to see their logbook submissions.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="relative w-full sm:w-80">
+              <Search className="absolute left-3 top-2.5 size-3.5 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search students by name, number, or course..."
+                className="h-9 pl-8.5 text-xs"
+              />
+            </div>
+
+            {matchingStudents.length === 0 ? (
+              <EmptyState
+                icon={CheckCircle2}
+                title="No Students Found"
+                description="No students with logbook submissions match your search."
+              />
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {matchingStudents.map((student) => {
+                  const studentEntries = scopedActivities.filter(
+                    (activity) => activity.student_id === student.id,
+                  );
+                  const pendingEntries = studentEntries.filter(
+                    (activity) => activity.status === "submitted",
+                  ).length;
+                  const initials = student.full_name
+                    .split(" ")
+                    .map((part) => part[0] ?? "")
+                    .join("")
+                    .slice(0, 2);
+
+                  return (
+                    <button
+                      key={student.id}
+                      type="button"
+                      onClick={() => {
+                        setMenteeFilter(student.id);
+                        setFilter("all");
+                        setSearchQuery("");
+                        setSelectedId(null);
+                        setFormWarning(null);
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl border border-border/60 bg-card p-4 text-left transition hover:border-foreground/30 hover:shadow-sm"
+                    >
+                      <Avatar className="size-10 shrink-0 rounded-lg">
+                        <AvatarFallback className="rounded-lg bg-muted text-xs font-semibold text-foreground">
+                          {initials}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-foreground">
+                          {student.full_name}
+                        </span>
+                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                          {student.student_number || student.email}
+                        </span>
+                        <span className="mt-1 block truncate text-xs text-muted-foreground">
+                          {student.course || "Program not specified"}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        <Badge variant="secondary" className="text-[10px]">
+                          {studentEntries.length}{" "}
+                          {studentEntries.length === 1 ? "entry" : "entries"}
+                        </Badge>
+                        {pendingEntries > 0 && (
+                          <span className="text-[10px] text-amber-700 dark:text-amber-300">
+                            {pendingEntries} pending
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* ── Unified Toolbar: Status Tabs + Search + Intern Filter ── */}
-      <Card className="rounded-xl border border-border/60 bg-card">
+      <Card
+        hidden={isAdmin && !menteeFilter}
+        className="rounded-xl border border-border/60 bg-card"
+      >
         <CardContent className="p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <Tabs value={filter} onValueChange={(v: string) => setFilter(v as FilterType)}>
             <TabsList className="h-9">
+              {isAdmin && (
+                <TabsTrigger value="all" className="text-xs gap-1.5">
+                  All
+                  <span className="rounded-md bg-background/80 px-1.5 py-0.2 font-mono text-[11px] font-semibold">
+                    {studentScopedActivities.length}
+                  </span>
+                </TabsTrigger>
+              )}
               <TabsTrigger value="submitted" className="text-xs gap-1.5">
                 Pending
                 <span className="rounded-md bg-background/80 px-1.5 py-0.2 font-mono text-[11px] font-semibold">
@@ -301,17 +424,35 @@ export default function ReviewPage() {
           </Tabs>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            {isAdmin && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setMenteeFilter("");
+                  setSelectedId(null);
+                  setSearchQuery("");
+                  setFormWarning(null);
+                }}
+                className="h-9 text-xs"
+              >
+                <ArrowLeft className="mr-1.5 size-3.5" />
+                Back to students
+              </Button>
+            )}
             <div className="relative w-full sm:w-64">
               <Search className="absolute left-3 top-2.5 size-3.5 text-muted-foreground" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search title, student, or tool..."
+                placeholder={
+                  isAdmin ? "Search submissions or tools..." : "Search title, student, or tool..."
+                }
                 className="h-9 pl-8.5 text-xs"
               />
             </div>
 
-            {isSupervisor && assignedStudents.length > 0 && (
+            {isSupervisor && !isAdmin && assignedStudents.length > 0 && (
               <Select value={menteeFilter} onValueChange={setMenteeFilter}>
                 <SelectTrigger className="w-full sm:w-52 text-xs h-9">
                   <SelectValue placeholder="All Assigned Interns" />
@@ -335,6 +476,7 @@ export default function ReviewPage() {
       {/* ── Single-Column Focused Workspace (Horizontal Submission Switcher + Full-Width Dossier) ── */}
       {rows.length === 0 ? (
         <EmptyState
+          className={isAdmin && !menteeFilter ? "hidden" : ""}
           icon={CheckCircle2}
           title={
             filter === "submitted"
@@ -352,23 +494,25 @@ export default function ReviewPage() {
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                  setMenteeFilter("all");
+                  setMenteeFilter(isAdmin ? "" : "all");
                   setSearchQuery("");
                 }}
                 className="h-8 text-xs font-medium"
               >
-                Reset Filters
+                {isAdmin ? "Back to students" : "Reset Filters"}
               </Button>
             ) : undefined
           }
         />
       ) : (
-        <div className="space-y-4">
+        <div className={isAdmin && !menteeFilter ? "hidden" : "space-y-4"}>
           {/* Top Horizontal Submission Selector Strip */}
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
               <span className="text-xs font-semibold text-muted-foreground">
-                Select Submission to Inspect ({rows.length})
+                {isAdmin
+                  ? `Submissions for ${props.students.find((student) => student.id === menteeFilter)?.full_name ?? "student"} (${rows.length})`
+                  : `Select Submission to Inspect (${rows.length})`}
               </span>
               <span className="text-[11px] text-muted-foreground">
                 Showing {rows.findIndex((r) => r.id === selectedActivity?.id) + 1} of {rows.length}
@@ -411,7 +555,9 @@ export default function ReviewPage() {
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-foreground">{studentName}</span>
+                        <span className="text-xs font-semibold text-foreground">
+                          {isAdmin ? a.activity_date : studentName}
+                        </span>
                         <span
                           className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusPillClass(a.status)}`}
                         >
