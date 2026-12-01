@@ -285,7 +285,7 @@ function NavMain({
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton
                     tooltip={group.label}
-                    className="h-9 font-medium text-sidebar-foreground/90"
+                    className="h-9 text-xs font-medium text-sidebar-foreground/90"
                   >
                     <GroupIcon className="size-4 shrink-0" />
                     <span>{group.label}</span>
@@ -305,6 +305,7 @@ function NavMain({
                           <SidebarMenuSubButton
                             asChild
                             isActive={active}
+                            size="sm"
                             className="h-8 gap-2.5 px-2.5"
                           >
                             <Link href={subItem.to}>
@@ -339,7 +340,7 @@ function NavSecondary({ pathname }: { pathname: string }) {
               asChild
               isActive={pathname === "/profile"}
               tooltip="Support & Send Inquiry"
-              className="h-9"
+              className="h-9 text-xs"
             >
               <Link href="/profile">
                 <LifeBuoy className="size-4 shrink-0" />
