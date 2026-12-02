@@ -10,8 +10,7 @@ class DemoUsersSeeder extends Seeder
 {
     public function run(): void
     {
-        // Demo accounts are only for local development.
-        if (! app()->environment('local')) {
+        if (! app()->environment('local') && ! filter_var(env('SEED_DEMO_USERS', true), FILTER_VALIDATE_BOOLEAN)) {
             return;
         }
 
