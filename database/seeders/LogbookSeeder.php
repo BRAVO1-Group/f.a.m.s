@@ -10,7 +10,10 @@ class LogbookSeeder extends Seeder
 {
     public function run(): void
     {
-        if (! app()->environment('local')) {
+        if (! app()->environment('local') && ! filter_var(env('SEED_DEMO_USERS', true), FILTER_VALIDATE_BOOLEAN)) {
+            return;
+        }
+        if (Logbook::count() > 0) {
             return;
         }
 

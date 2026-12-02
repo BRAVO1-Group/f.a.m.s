@@ -14,15 +14,9 @@ if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
 fi
 chown -R www-data:www-data database storage bootstrap/cache
 
-# Run migrations
+# Run migrations and seed idempotently
 php artisan migrate --force
-
-# Seed demo data if users table is empty
-USER_COUNT=$(php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo \App\Models\User::count();")
-if [ "$USER_COUNT" = "0" ]; then
-    echo "Database empty; running db:seed --force..."
-    php artisan db:seed --force
-fi
+php artisan db:seed --force
 
 php artisan config:cache
 php artisan route:cache
