@@ -500,6 +500,34 @@ class HomeController extends Controller
     {
         $user = auth()->user();
         $role = DashboardController::primaryRole($user->roles()->pluck('slug'));
+        if ($role === 'student') {
+            $studentId = $user->student?->id;
+            $placements = Placement::where('student_id', $studentId ?? -1);
+            $placementIds = (clone $placements)->pluck('id');
+            $logbooks = Logbook::whereIn('placement_id', $placementIds);
+            $supervisorIds = (clone $placements)
+                ->get(['supervisor_id', 'university_supervisor_id'])
+                ->flatMap(fn ($placement) => [
+                    $placement->supervisor_id,
+                    $placement->university_supervisor_id,
+                ])
+                ->filter()
+                ->unique();
+
+            return Inertia::render('reports', [
+                'stats' => [
+                    'totalStudents' => $studentId ? 1 : 0,
+                    'totalPlacements' => (clone $placements)->count(),
+                    'activePlacements' => (clone $placements)->where('status', 'active')->count(),
+                    'totalLogbooks' => (clone $logbooks)->count(),
+                    'approvedLogbooks' => (clone $logbooks)->where('status', 'approved')->count(),
+                    'submittedLogbooks' => (clone $logbooks)->where('status', 'submitted')->count(),
+                    'totalSupervisors' => Supervisor::whereIn('id', $supervisorIds)->count(),
+                    'avgHours' => round((float) (clone $logbooks)->avg('hours_worked'), 1),
+                ],
+            ]);
+        }
+
         if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
             $assignmentColumn = $role === 'university_supervisor'
                 ? 'university_supervisor_id'

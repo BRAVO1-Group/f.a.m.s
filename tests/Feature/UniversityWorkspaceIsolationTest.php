@@ -352,6 +352,44 @@ class UniversityWorkspaceIsolationTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('admin/rbac'));
     }
 
+    public function test_student_can_view_reports_scoped_to_their_own_placement(): void
+    {
+        $universityA = $this->createUniversity('REPORT-A');
+        [$studentA] = $this->createStudent($universityA, 'REPORT-A');
+        $studentUser = User::findOrFail($studentA->user_id);
+        $studentUser->roles()->attach(Role::where('slug', 'student')->value('id'));
+
+        $universityB = $this->createUniversity('REPORT-B');
+        [$studentB] = $this->createStudent($universityB, 'REPORT-B');
+        $organization = Organization::create(['name' => 'Reports Host']);
+        $placementA = $this->createPlacement($studentA, $organization);
+        $placementB = $this->createPlacement($studentB, $organization);
+
+        Logbook::create([
+            'placement_id' => $placementA->id,
+            'log_date' => '2026-11-29',
+            'activities' => 'Student report activity',
+            'status' => 'approved',
+        ]);
+        Logbook::create([
+            'placement_id' => $placementB->id,
+            'log_date' => '2026-11-30',
+            'activities' => 'Other student activity',
+            'status' => 'submitted',
+        ]);
+
+        $this->actingAs($studentUser)
+            ->get('/reports')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('stats.totalStudents', 1)
+                ->where('stats.totalPlacements', 1)
+                ->where('stats.totalLogbooks', 1)
+                ->where('stats.approvedLogbooks', 1)
+                ->where('stats.submittedLogbooks', 0)
+            );
+    }
+
     private function createUserWithRole(string $slug): User
     {
         $user = User::factory()->create();
