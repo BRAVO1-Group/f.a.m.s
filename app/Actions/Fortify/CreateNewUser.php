@@ -28,7 +28,7 @@ class CreateNewUser implements CreatesNewUsers
             'role' => [
                 'required',
                 'string',
-                Rule::in(['student', 'supervisor', 'uni_admin']),
+                Rule::in(['student']),
             ],
             'university_id' => [
                 'required',

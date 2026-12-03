@@ -39,9 +39,13 @@ class StudentController extends Controller
             'status' => ['nullable', 'string', 'max:50'],
         ]);
         abort_unless(
-            UniversityTenant::programs($user)->whereKey($validated['program_id'])->exists(),
+            UniversityTenant::programs($user)
+                ->whereKey($validated['program_id'])
+                ->where('status', 'active')
+                ->whereHas('department', fn ($query) => $query->where('status', 'active'))
+                ->exists(),
             422,
-            'Select a program from your university workspace.'
+            'Select an active program from your university workspace.'
         );
 
         $universityId = UniversityTenant::idFor($user);

@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { router } from "@inertiajs/react";
-import {
-  AlertTriangle,
-  Bell,
-  CheckCheck,
-  ChevronRight,
-  Info,
-  ShieldAlert,
-  X,
-} from "lucide-react";
+import { AlertTriangle, Bell, CheckCheck, ChevronRight, Info, ShieldAlert, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -82,8 +74,8 @@ export function NotificationCenter({
   const { visibleItems, unreadCount, hasCriticalUnread, readIds } = useMemo(() => {
     void version;
     const all = getNotificationsForRole(role, userId);
-    const dismissed = getDismissedNotificationIds();
-    const read = getReadNotificationIds();
+    const dismissed = getDismissedNotificationIds(role, userId);
+    const read = getReadNotificationIds(role, userId);
     const visible = all.filter((item) => !dismissed.has(item.id));
     const unread = visible.filter((item) => !read.has(item.id));
     const criticalUnread = unread.some((item) => item.severity === "critical");
@@ -104,18 +96,22 @@ export function NotificationCenter({
   }, [visibleItems, readIds, filter]);
 
   const handleItemClick = (item: AppNotification) => {
-    markNotificationAsRead(item.id);
+    markNotificationAsRead(item.id, role, userId);
     setOpen(false);
     router.visit(item.href);
   };
 
   const handleDismiss = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    dismissNotification(id);
+    dismissNotification(id, role, userId);
   };
 
   const handleMarkAllRead = () => {
-    markAllNotificationsAsRead(visibleItems.map((item) => item.id));
+    markAllNotificationsAsRead(
+      visibleItems.map((item) => item.id),
+      role,
+      userId,
+    );
   };
 
   return (

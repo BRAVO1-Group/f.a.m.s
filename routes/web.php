@@ -6,6 +6,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UniversityController;
+use App\Http\Controllers\AcademicStructureController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\SupervisorController;
 use App\Http\Controllers\PlacementController;
@@ -74,6 +75,22 @@ Route::middleware(['auth', EnsureUniversityWorkspaceIsActive::class])->group(fun
         ->name('universities.update');
     Route::patch('/universities/{university}/status', [UniversityController::class, 'updateStatus'])
         ->name('universities.status.update');
+
+    // University academic structure
+    Route::get('/departments', [AcademicStructureController::class, 'index'])
+        ->name('departments.index');
+    Route::post('/departments', [AcademicStructureController::class, 'storeDepartment'])
+        ->name('departments.store');
+    Route::put('/departments/{departmentId}', [AcademicStructureController::class, 'updateDepartment'])
+        ->name('departments.update');
+    Route::patch('/departments/{departmentId}/status', [AcademicStructureController::class, 'updateDepartmentStatus'])
+        ->name('departments.status.update');
+    Route::post('/programs', [AcademicStructureController::class, 'storeProgram'])
+        ->name('programs.store');
+    Route::put('/programs/{programId}', [AcademicStructureController::class, 'updateProgram'])
+        ->name('programs.update');
+    Route::patch('/programs/{programId}/status', [AcademicStructureController::class, 'updateProgramStatus'])
+        ->name('programs.status.update');
 
     // Student operations
     Route::post('/students', [StudentController::class, 'store'])

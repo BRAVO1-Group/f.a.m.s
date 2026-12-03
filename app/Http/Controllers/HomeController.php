@@ -99,6 +99,7 @@ class HomeController extends Controller
             $programs = UniversityTenant::programs($user)
                 ->with('department')
                 ->where('status', 'active')
+                ->whereHas('department', fn ($query) => $query->where('status', 'active'))
                 ->orderBy('name')
                 ->get();
         }

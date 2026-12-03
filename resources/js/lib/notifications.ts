@@ -1,6 +1,7 @@
 import {
   getStoredActivities,
   getStoredInternships,
+  getStoredSupervisors,
   milestones,
   profiles,
 } from "@/lib/mock-data";
@@ -21,6 +22,10 @@ export type AppNotification = {
 
 const READ_KEY = "internflow_notifications_read";
 const DISMISSED_KEY = "internflow_notifications_dismissed";
+
+function scopedKey(key: string, role: AppRole, userId?: string): string {
+  return `${key}:${role}:${userId ?? "anonymous"}`;
+}
 
 function readIdSet(key: string): Set<string> {
   try {
@@ -50,42 +55,89 @@ function writeIdSet(key: string, ids: Set<string>) {
   }
 }
 
-export function getReadNotificationIds(): Set<string> {
-  return readIdSet(READ_KEY);
+export function getReadNotificationIds(role: AppRole, userId?: string): Set<string> {
+  return readIdSet(scopedKey(READ_KEY, role, userId));
 }
 
-export function getDismissedNotificationIds(): Set<string> {
-  return readIdSet(DISMISSED_KEY);
+export function getDismissedNotificationIds(role: AppRole, userId?: string): Set<string> {
+  return readIdSet(scopedKey(DISMISSED_KEY, role, userId));
 }
 
-export function markNotificationAsRead(id: string) {
-  const set = readIdSet(READ_KEY);
+export function markNotificationAsRead(id: string, role: AppRole, userId?: string) {
+  const key = scopedKey(READ_KEY, role, userId);
+  const set = readIdSet(key);
   if (!set.has(id)) {
     set.add(id);
-    writeIdSet(READ_KEY, set);
+    writeIdSet(key, set);
   }
 }
 
-export function markAllNotificationsAsRead(ids: string[]) {
-  const set = readIdSet(READ_KEY);
+export function markAllNotificationsAsRead(ids: string[], role: AppRole, userId?: string) {
+  const key = scopedKey(READ_KEY, role, userId);
+  const set = readIdSet(key);
   ids.forEach((id) => set.add(id));
-  writeIdSet(READ_KEY, set);
+  writeIdSet(key, set);
 }
 
-export function dismissNotification(id: string) {
-  const set = readIdSet(DISMISSED_KEY);
+export function dismissNotification(id: string, role: AppRole, userId?: string) {
+  const key = scopedKey(DISMISSED_KEY, role, userId);
+  const set = readIdSet(key);
   if (!set.has(id)) {
     set.add(id);
-    writeIdSet(DISMISSED_KEY, set);
+    writeIdSet(key, set);
   }
 }
 
-export function resetDismissedNotifications() {
-  writeIdSet(DISMISSED_KEY, new Set());
+export function resetDismissedNotifications(role: AppRole, userId?: string) {
+  writeIdSet(scopedKey(DISMISSED_KEY, role, userId), new Set());
 }
 
 function getStudentName(studentId: string): string {
   return profiles.find((p) => p.id === studentId)?.full_name ?? "Assigned Student";
+}
+
+function getStudentsAssignedToSupervisor(
+  role: "supervisor" | "university_supervisor",
+  userId: string | undefined,
+  internships: ReturnType<typeof getStoredInternships>,
+): Set<string> {
+  if (!userId) return new Set();
+
+  const type = role === "supervisor" ? "organization" : "university";
+  const supervisor = getStoredSupervisors().find(
+    (candidate) => candidate.user_id === userId && candidate.type === type,
+  );
+  if (!supervisor) return new Set();
+
+  return new Set(
+    internships
+      .filter((internship) =>
+        role === "supervisor"
+          ? internship.supervisor_id === supervisor.id
+          : internship.academic_supervisor_id === supervisor.id,
+      )
+      .map((internship) => internship.student_id),
+  );
+}
+
+function getStudentsAtUniversity(
+  userId: string | undefined,
+  internships: ReturnType<typeof getStoredInternships>,
+): Set<string> {
+  if (!userId) return new Set();
+
+  const institution = profiles.find((profile) => profile.id === userId)?.institution;
+  if (!institution) return new Set();
+
+  const institutionalStudents = new Set(
+    profiles.filter((profile) => profile.institution === institution).map((profile) => profile.id),
+  );
+
+  return new Set(
+    internships
+      .filter((internship) => institutionalStudents.has(internship.student_id))
+      .map((internship) => internship.student_id),
+  );
 }
 
 export function getNotificationsForRole(role: AppRole, userId?: string): AppNotification[] {
@@ -93,8 +145,24 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
   const internships = getStoredInternships();
   const activities = getStoredActivities();
 
-  if (role === "uni_admin" || role === "system_admin") {
-    const missingAcademic = internships.filter((i) => !i.academic_supervisor_id);
+  if (role === "system_admin") {
+    items.push({
+      id: "rbac-audit-check",
+      title: "RBAC Permissions Matrix Active",
+      description:
+        "Review role privileges and accreditation export permissions for the current term.",
+      severity: "info",
+      category: "Governance",
+      timestamp: "This week",
+      href: "/rbac",
+      actionLabel: "Open RBAC",
+    });
+  } else if (role === "uni_admin") {
+    const universityStudents = getStudentsAtUniversity(userId, internships);
+    const universityInternships = internships.filter((internship) =>
+      universityStudents.has(internship.student_id),
+    );
+    const missingAcademic = universityInternships.filter((i) => !i.academic_supervisor_id);
     missingAcademic.forEach((intern) => {
       const studentName = getStudentName(intern.student_id);
       items.push({
@@ -109,7 +177,7 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
       });
     });
 
-    const missingOrg = internships.filter((i) => !i.supervisor_id);
+    const missingOrg = universityInternships.filter((i) => !i.supervisor_id);
     missingOrg.forEach((intern) => {
       const studentName = getStudentName(intern.student_id);
       items.push({
@@ -124,19 +192,23 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
       });
     });
 
-    items.push({
-      id: "cohort-attendance-risk-student-4",
-      title: "Cohort Attendance Risk",
-      description:
-        "Kevin Kiprono has logged 18 of 60 required attachment days and is flagged as at risk.",
-      severity: "critical",
-      category: "Attendance",
-      timestamp: "Today",
-      href: "/admin",
-      actionLabel: "Review Placement",
-    });
+    if (universityStudents.has("student-4")) {
+      items.push({
+        id: "cohort-attendance-risk-student-4",
+        title: "Cohort Attendance Risk",
+        description:
+          "Kevin Kiprono has logged 18 of 60 required attachment days and is flagged as at risk.",
+        severity: "critical",
+        category: "Attendance",
+        timestamp: "Today",
+        href: "/admin",
+        actionLabel: "Review Placement",
+      });
+    }
 
-    const pendingLogs = activities.filter((a) => a.status === "submitted");
+    const pendingLogs = activities.filter(
+      (activity) => universityStudents.has(activity.student_id) && activity.status === "submitted",
+    );
     if (pendingLogs.length > 0) {
       items.push({
         id: `cohort-pending-logs-${pendingLogs.length}`,
@@ -150,26 +222,15 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
         actionLabel: "View Placements",
       });
     }
-
-    if (role === "system_admin") {
-      items.push({
-        id: "rbac-audit-check",
-        title: "RBAC Permissions Matrix Active",
-        description:
-          "Review role privileges and accreditation export permissions for the current term.",
-        severity: "info",
-        category: "Governance",
-        timestamp: "This week",
-        href: "/rbac",
-        actionLabel: "Open RBAC",
-      });
-    }
-  } else if (role === "supervisor" || role === "university_supervisor" || role === "org_admin") {
-    const pendingLogs = activities.filter((a) => a.status === "submitted");
+  } else if (role === "supervisor" || role === "university_supervisor") {
+    const assignedStudents = getStudentsAssignedToSupervisor(role, userId, internships);
+    const pendingLogs = activities.filter(
+      (activity) => assignedStudents.has(activity.student_id) && activity.status === "submitted",
+    );
     if (pendingLogs.length > 0) {
       const latest = pendingLogs[0]!;
       items.push({
-        id: `supervisor-pending-logs-${pendingLogs.length}`,
+        id: `${role}-pending-logs-${pendingLogs.length}`,
         title: `${pendingLogs.length} Pending Logbook ${pendingLogs.length === 1 ? "Submission" : "Submissions"}`,
         description: `Latest: "${latest.title}" by ${getStudentName(latest.student_id)} awaiting sign-off.`,
         severity: "critical",
@@ -180,10 +241,13 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
       });
     }
 
-    const corrections = activities.filter((a) => a.status === "needs_correction");
+    const corrections = activities.filter(
+      (activity) =>
+        assignedStudents.has(activity.student_id) && activity.status === "needs_correction",
+    );
     if (corrections.length > 0) {
       items.push({
-        id: `supervisor-corrections-${corrections.length}`,
+        id: `${role}-corrections-${corrections.length}`,
         title: `${corrections.length} Revision ${corrections.length === 1 ? "Request" : "Requests"} Open`,
         description: "Waiting on intern updates for entries flagged for correction.",
         severity: "warning",
@@ -194,21 +258,25 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
       });
     }
 
-    items.push({
-      id: "supervisor-evaluation-reminder",
-      title: "Mid-Term Evaluation Window",
-      description: "Ensure competency scores and Host Field Supervisor remarks are finalized for assigned interns.",
-      severity: "info",
-      category: "Evaluations",
-      timestamp: "Upcoming",
-      href: "/evaluations",
-      actionLabel: "Open Evaluations",
-    });
-  } else {
-    // Student
-    const studentActivities = userId
-      ? activities.filter((a) => a.student_id === userId)
-      : activities;
+    if (assignedStudents.size > 0) {
+      const isHostSupervisor = role === "supervisor";
+      items.push({
+        id: `${role}-evaluation-reminder`,
+        title: isHostSupervisor
+          ? "Host Supervisor Evaluation Reminder"
+          : "Academic Assessment Reminder",
+        description: isHostSupervisor
+          ? "Finalize competency scores and Host Field Supervisor remarks for your assigned interns."
+          : "Review competency scores and submit academic assessments for your assigned interns.",
+        severity: "info",
+        category: "Evaluations",
+        timestamp: "Upcoming",
+        href: "/evaluations",
+        actionLabel: isHostSupervisor ? "Open Evaluations" : "Open Assessments",
+      });
+    }
+  } else if (role === "student" && userId) {
+    const studentActivities = activities.filter((a) => a.student_id === userId);
 
     const needsCorrection = studentActivities.filter((a) => a.status === "needs_correction");
     needsCorrection.forEach((act) => {
@@ -229,7 +297,8 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
       items.push({
         id: `student-pending-review-${submitted.length}`,
         title: `${submitted.length} ${submitted.length === 1 ? "Entry" : "Entries"} Awaiting Approval`,
-        description: "Your recent logbook submissions are in your Host Field Supervisor's review queue.",
+        description:
+          "Your recent logbook submissions are in your Host Field Supervisor's review queue.",
         severity: "info",
         category: "Logbook",
         timestamp: "In review",
@@ -238,9 +307,9 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
       });
     }
 
-    const activeMilestone =
-      milestones.find((m) => (!userId || m.student_id === userId) && m.status === "in_progress") ??
-      milestones.find((m) => m.status === "in_progress");
+    const activeMilestone = milestones.find(
+      (m) => m.student_id === userId && m.status === "in_progress",
+    );
 
     if (activeMilestone) {
       const remaining = activeMilestone.tasks.filter((t) => !t.completed).length;
@@ -258,16 +327,22 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
       }
     }
 
-    items.push({
-      id: "student-attendance-checkin",
-      title: "Daily Shift & Logbook Reminder",
-      description: "Remember to record your clock-out and submit today's activity summary.",
-      severity: "info",
-      category: "Attendance",
-      timestamp: "Today",
-      href: "/attendance",
-      actionLabel: "Attendance",
-    });
+    if (
+      internships.some(
+        (internship) => internship.student_id === userId && internship.status === "active",
+      )
+    ) {
+      items.push({
+        id: "student-attendance-checkin",
+        title: "Daily Shift & Logbook Reminder",
+        description: "Remember to record your clock-out and submit today's activity summary.",
+        severity: "info",
+        category: "Attendance",
+        timestamp: "Today",
+        href: "/attendance",
+        actionLabel: "Attendance",
+      });
+    }
   }
 
   return items;

@@ -1,17 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useForm } from "@inertiajs/react";
-import {
-  Eye,
-  EyeOff,
-  GraduationCap,
-  BriefcaseBusiness,
-  Building2,
-  UserRound,
-  Mail,
-  LockKeyhole,
-  ArrowRight,
-  Check,
-} from "lucide-react";
+import { Eye, EyeOff, GraduationCap, UserRound, Mail, LockKeyhole, ArrowRight } from "lucide-react";
 
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { Button } from "@/components/ui/button";
@@ -19,29 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-type AccountRole = "student" | "supervisor" | "uni_admin";
 type UniversityOption = { id: number; name: string };
-
-const accountRoles = [
-  {
-    value: "student",
-    title: "Student",
-    description: "I am a student going for field attachment.",
-    icon: GraduationCap,
-  },
-  {
-    value: "supervisor",
-    title: "Supervisor",
-    description: "I supervise students during attachment.",
-    icon: BriefcaseBusiness,
-  },
-  {
-    value: "uni_admin",
-    title: "University Admin",
-    description: "I manage students and university activities.",
-    icon: Building2,
-  },
-] as const;
 
 export default function RegisterPage({ universities }: { universities: UniversityOption[] }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -51,7 +18,7 @@ export default function RegisterPage({ universities }: { universities: Universit
     name: "",
     email: "",
     university_id: "",
-    role: "" as AccountRole | "",
+    role: "student",
     password: "",
     password_confirmation: "",
   });
@@ -97,64 +64,17 @@ export default function RegisterPage({ universities }: { universities: Universit
                   </div>
                 )}
 
-                {/* ACCOUNT TYPE */}
-                <div className="space-y-3">
+                <div className="flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-background">
+                    <GraduationCap className="h-5 w-5 text-primary" />
+                  </div>
                   <div>
-                    <Label className="text-sm font-semibold">Choose your account type</Label>
-
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Select the role that best describes you.
+                    <p className="text-sm font-semibold">Student account</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                      Public registration is for students. Supervisor and administrator accounts are
+                      provisioned by authorized staff.
                     </p>
                   </div>
-
-                  <div className="grid gap-2.5">
-                    {accountRoles.map((role) => {
-                      const Icon = role.icon;
-                      const selected = data.role === role.value;
-
-                      return (
-                        <button
-                          key={role.value}
-                          type="button"
-                          onClick={() => setData("role", role.value)}
-                          aria-pressed={selected}
-                          className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
-                            selected
-                              ? "border-primary bg-primary/5 ring-1 ring-primary"
-                              : "border-border bg-background hover:border-primary/50"
-                          }`}
-                        >
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-                            <Icon className="h-5 w-5 text-primary" />
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold">{role.title}</p>
-
-                            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                              {role.description}
-                            </p>
-                          </div>
-
-                          <div
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                              selected
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-muted-foreground/40"
-                            }`}
-                          >
-                            {selected && <Check className="h-3 w-3" />}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {errors.role && (
-                    <p id="role-error" className="text-xs text-destructive">
-                      {errors.role}
-                    </p>
-                  )}
                 </div>
 
                 <div className="space-y-2">

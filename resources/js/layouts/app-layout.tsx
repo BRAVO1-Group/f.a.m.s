@@ -163,6 +163,13 @@ const NAV: NavItem[] = [
     category: "governance",
   },
   {
+    to: "/departments",
+    label: "Departments & Programs",
+    icon: GraduationCap,
+    roles: ["uni_admin"],
+    category: "governance",
+  },
+  {
     to: "/universities",
     label: "University Workspaces",
     icon: Building2,
