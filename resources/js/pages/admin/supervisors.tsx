@@ -293,9 +293,14 @@ export default function SupervisorsPage() {
         preserveScroll: true,
         onSuccess: () =>
           toast.success(
-            status === "approved" ? "Host supervisor verified" : "Supervisor verification rejected",
+            status === "approved"
+              ? "Supervisor verified and account created"
+              : "Supervisor verification rejected",
           ),
-        onError: () => toast.error("Could not update the supervisor verification request"),
+        onError: (errors) =>
+          toast.error(
+            Object.values(errors).join(" ") || "Could not update the supervisor verification request",
+          ),
       },
     );
   };

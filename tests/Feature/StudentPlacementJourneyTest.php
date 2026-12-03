@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Department;
 use App\Models\Attendance;
+use App\Models\Department;
 use App\Models\HostSupervisorVerificationRequest;
 use App\Models\Organization;
 use App\Models\Placement;
@@ -11,11 +11,14 @@ use App\Models\ProspectiveCompany;
 use App\Models\Program;
 use App\Models\Role;
 use App\Models\Student;
+use App\Models\Supervisor;
 use App\Models\University;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -155,6 +158,7 @@ class StudentPlacementJourneyTest extends TestCase
 
     public function test_supervisor_verification_is_reviewed_only_by_the_student_university(): void
     {
+        Notification::fake();
         $universityA = $this->createUniversity('VERIFY-A');
         $universityB = $this->createUniversity('VERIFY-B');
         [$studentA, $userA] = $this->createStudent($universityA, 'VERIFY-STUDENT-A');
@@ -170,6 +174,32 @@ class StudentPlacementJourneyTest extends TestCase
             'normalized_name' => 'university b host',
             'industry' => 'Technology',
             'sort_order' => 1,
+        ]);
+        $organizationA = Organization::create([
+            'name' => $companyA->name,
+            'industry' => $companyA->industry,
+            'status' => 'active',
+        ]);
+        $organizationB = Organization::create([
+            'name' => $companyB->name,
+            'industry' => $companyB->industry,
+            'status' => 'active',
+        ]);
+        $placementA = Placement::create([
+            'student_id' => $studentA->id,
+            'organization_id' => $organizationA->id,
+            'prospective_company_id' => $companyA->id,
+            'start_date' => now()->toDateString(),
+            'end_date' => now()->addMonths(3)->toDateString(),
+            'status' => 'active',
+        ]);
+        Placement::create([
+            'student_id' => $studentB->id,
+            'organization_id' => $organizationB->id,
+            'prospective_company_id' => $companyB->id,
+            'start_date' => now()->toDateString(),
+            'end_date' => now()->addMonths(3)->toDateString(),
+            'status' => 'active',
         ]);
         $adminA = $this->createUserWithRole('uni_admin', $universityA);
         $adminB = $this->createUserWithRole('uni_admin', $universityB);
@@ -218,6 +248,29 @@ class StudentPlacementJourneyTest extends TestCase
             'status' => 'approved',
             'reviewed_by' => $adminA->id,
         ]);
+        $supervisorUser = User::where('email', 'supervisor-a@example.test')->firstOrFail();
+        $supervisor = Supervisor::where('user_id', $supervisorUser->id)->firstOrFail();
+        $this->assertDatabaseHas('host_supervisor_verification_requests', [
+            'id' => $requestA->id,
+            'verified_supervisor_id' => $supervisor->id,
+        ]);
+        $this->assertDatabaseHas('role_user', [
+            'user_id' => $supervisorUser->id,
+            'role_id' => Role::where('slug', 'supervisor')->value('id'),
+        ]);
+        $this->assertDatabaseHas('placements', [
+            'id' => $placementA->id,
+            'supervisor_id' => $supervisor->id,
+        ]);
+        Notification::assertSentTo($supervisorUser, ResetPassword::class);
+        $this->actingAs($adminA)
+            ->get('/supervisors')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('supervisors', 1)
+                ->where('supervisors.0.id', $supervisor->id)
+                ->where('supervisors.0.user.email', 'supervisor-a@example.test')
+                ->has('verificationRequests', 0)
+            );
         $this->actingAs($userA)
             ->get('/dashboard')
             ->assertInertia(fn (Assert $page) => $page
@@ -247,6 +300,7 @@ class StudentPlacementJourneyTest extends TestCase
             'reviewed_by' => $adminB->id,
             'review_note' => 'Please provide a company email address.',
         ]);
+        $this->assertDatabaseMissing('users', ['email' => 'supervisor-b@example.test']);
     }
 
     public function test_student_confirmation_creates_an_active_placement_with_acceptance_letter(): void

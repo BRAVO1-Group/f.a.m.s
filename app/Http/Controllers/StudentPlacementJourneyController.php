@@ -5,11 +5,17 @@ namespace App\Http\Controllers;
 use App\Models\HostSupervisorVerificationRequest;
 use App\Models\Organization;
 use App\Models\Placement;
+use App\Models\Role;
 use App\Models\Student;
+use App\Models\Supervisor;
+use App\Models\User;
+use Illuminate\Auth\Passwords\PasswordBroker;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -192,6 +198,16 @@ class StudentPlacementJourneyController extends Controller
             ]);
         }
 
+        $hasConfirmedPlacement = $student->placements()
+            ->where('prospective_company_id', $validated['prospective_company_id'])
+            ->where('status', 'active')
+            ->exists();
+        if (! $hasConfirmedPlacement) {
+            throw ValidationException::withMessages([
+                'prospective_company_id' => 'Confirm your placement before submitting a host supervisor.',
+            ]);
+        }
+
         HostSupervisorVerificationRequest::create([
             'university_id' => $studentUniversityId,
             'student_id' => $student->id,
@@ -235,10 +251,69 @@ class StudentPlacementJourneyController extends Controller
 
             abort_unless($lockedRequest->status === 'pending', 422, 'This request has already been reviewed.');
 
+            $verifiedSupervisorId = null;
+            if ($validated['status'] === 'approved') {
+                if (User::where('email', $lockedRequest->email)->exists()) {
+                    throw ValidationException::withMessages([
+                        'email' => 'An account with this email already exists. Resolve the existing account before verification.',
+                    ]);
+                }
+
+                $placement = Placement::query()
+                    ->where('student_id', $lockedRequest->student_id)
+                    ->where('prospective_company_id', $lockedRequest->prospective_company_id)
+                    ->where('status', 'active')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $placement) {
+                    throw ValidationException::withMessages([
+                        'prospective_company_id' => 'The student must have an active placement at this company before verification.',
+                    ]);
+                }
+                if ($placement->supervisor_id) {
+                    throw ValidationException::withMessages([
+                        'email' => 'This placement already has a host supervisor assigned.',
+                    ]);
+                }
+
+                $supervisorRoleId = Role::where('slug', 'supervisor')->value('id');
+                abort_unless($supervisorRoleId, 500, 'Supervisor role is not configured.');
+
+                $supervisorUser = User::create([
+                    'name' => $lockedRequest->supervisor_name,
+                    'email' => $lockedRequest->email,
+                    'password' => Str::password(48),
+                    'email_verified_at' => now(),
+                    'organization_id' => $placement->organization_id,
+                ]);
+                $supervisorUser->roles()->syncWithoutDetaching([$supervisorRoleId]);
+
+                $supervisor = Supervisor::create([
+                    'user_id' => $supervisorUser->id,
+                    'type' => 'organization',
+                    'organization_id' => $placement->organization_id,
+                    'job_title' => $lockedRequest->job_title,
+                    'phone' => $lockedRequest->phone,
+                    'status' => 'active',
+                ]);
+
+                $placement->update(['supervisor_id' => $supervisor->id]);
+                $verifiedSupervisorId = $supervisor->id;
+
+                $resetStatus = Password::sendResetLink(['email' => $supervisorUser->email]);
+                if ($resetStatus !== PasswordBroker::RESET_LINK_SENT) {
+                    throw ValidationException::withMessages([
+                        'email' => 'The supervisor account was not created because a password setup email could not be sent.',
+                    ]);
+                }
+            }
+
             $lockedRequest->update([
                 'status' => $validated['status'],
                 'reviewed_by' => $user->id,
                 'reviewed_at' => now(),
+                'verified_supervisor_id' => $verifiedSupervisorId,
                 'review_note' => isset($validated['review_note'])
                     ? trim($validated['review_note'])
                     : null,
@@ -248,7 +323,7 @@ class StudentPlacementJourneyController extends Controller
         return back()->with(
             'success',
             $validated['status'] === 'approved'
-                ? 'Host supervisor verified.'
+                ? 'Host supervisor verified and account created.'
                 : 'Host supervisor request rejected.'
         );
     }

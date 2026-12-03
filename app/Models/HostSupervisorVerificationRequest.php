@@ -19,6 +19,7 @@ class HostSupervisorVerificationRequest extends Model
         'reviewed_by',
         'reviewed_at',
         'review_note',
+        'verified_supervisor_id',
     ];
 
     protected function casts(): array
@@ -46,5 +47,10 @@ class HostSupervisorVerificationRequest extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function verifiedSupervisor(): BelongsTo
+    {
+        return $this->belongsTo(Supervisor::class, 'verified_supervisor_id');
     }
 }
