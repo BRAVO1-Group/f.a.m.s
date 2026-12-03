@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Evaluation;
+use App\Models\HostSupervisorVerificationRequest;
 use App\Models\Logbook;
 use App\Models\Organization;
 use App\Models\Placement;
@@ -95,6 +96,7 @@ class HomeController extends Controller
         ];
 
         $programs = collect();
+        $registeredStudentAccounts = collect();
         if ($role === 'uni_admin') {
             $programs = UniversityTenant::programs($user)
                 ->with('department')
@@ -102,6 +104,12 @@ class HomeController extends Controller
                 ->whereHas('department', fn ($query) => $query->where('status', 'active'))
                 ->orderBy('name')
                 ->get();
+            $registeredStudentAccounts = User::query()
+                ->where('university_id', UniversityTenant::idFor($user))
+                ->whereHas('roles', fn ($query) => $query->where('slug', 'student'))
+                ->whereDoesntHave('student')
+                ->latest()
+                ->get(['id', 'name', 'email', 'created_at']);
         }
 
         if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
@@ -138,6 +146,7 @@ class HomeController extends Controller
 
         return Inertia::render('admin/students', [
             'students' => $students,
+            'registeredStudentAccounts' => $registeredStudentAccounts,
             'supervisor' => $supervisor,
             'programs' => $programs,
         ]);
@@ -235,6 +244,17 @@ class HomeController extends Controller
         }
         $supervisors = $supervisorQuery->latest()->get();
 
+        $verificationRequests = $role === 'uni_admin'
+            ? HostSupervisorVerificationRequest::with([
+                'student.user',
+                'prospectiveCompany',
+            ])
+                ->where('university_id', UniversityTenant::idFor($user))
+                ->where('status', 'pending')
+                ->latest()
+                ->get()
+            : collect();
+
         $organizationQuery = Organization::where('status', 'active');
         $universityQuery = University::where('status', 'active');
         if ($role === 'org_admin') {
@@ -248,6 +268,7 @@ class HomeController extends Controller
 
         return Inertia::render('admin/supervisors', [
             'supervisors' => $supervisors,
+            'verificationRequests' => $verificationRequests,
             'organizations' => $organizations,
             'universities' => $universities,
         ]);

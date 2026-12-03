@@ -52,9 +52,23 @@ import {
   type SupervisorType,
 } from "@/lib/mock-data";
 
+type SupervisorVerificationRequest = {
+  id: number;
+  supervisor_name: string;
+  job_title: string;
+  email: string;
+  phone: string;
+  student: {
+    student_number: string | null;
+    user: { name: string } | null;
+  } | null;
+  prospective_company: { name: string } | null;
+};
+
 export default function SupervisorsPage() {
   const { props } = usePage<{
     supervisors?: any[];
+    verificationRequests?: SupervisorVerificationRequest[];
     organizations?: any[];
     universities?: any[];
   }>();
@@ -266,9 +280,25 @@ export default function SupervisorsPage() {
 
   const orgCount = supervisorsList.filter((s) => s.type === "organization").length;
   const uniCount = supervisorsList.filter((s) => s.type === "university").length;
+  const verificationRequests = props.verificationRequests ?? [];
   const affiliations = supervisorType === "organization"
     ? props.organizations ?? []
     : props.universities ?? [];
+
+  const reviewVerificationRequest = (id: number, status: "approved" | "rejected") => {
+    router.patch(
+      `/host-supervisor-verification-requests/${id}`,
+      { status },
+      {
+        preserveScroll: true,
+        onSuccess: () =>
+          toast.success(
+            status === "approved" ? "Host supervisor verified" : "Supervisor verification rejected",
+          ),
+        onError: () => toast.error("Could not update the supervisor verification request"),
+      },
+    );
+  };
 
   return (
     <div className="space-y-6 antialiased">
@@ -305,6 +335,60 @@ export default function SupervisorsPage() {
         <KpiCard label="Host Field Supervisors" value={orgCount} />
         <KpiCard label="University Supervisors" value={uniCount} />
       </div>
+
+      {verificationRequests.length > 0 && (
+        <Card className="border-border/80 shadow-card">
+          <CardHeader className="p-5 pb-3">
+            <CardTitle className="text-base">Supervisor verification requests</CardTitle>
+            <CardDescription>
+              Review host supervisor details submitted by students in your university.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-3 p-5 pt-2 sm:grid-cols-2">
+            {verificationRequests.map((request) => (
+              <div
+                key={request.id}
+                className="space-y-3 rounded-lg border border-border/60 bg-background p-4"
+              >
+                <div>
+                  <p className="font-semibold text-sm">
+                    {request.supervisor_name} · {request.job_title}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {request.prospective_company?.name ?? "Company unavailable"}
+                  </p>
+                </div>
+                <div className="space-y-1 text-xs text-muted-foreground">
+                  <p>
+                    Student: {request.student?.user?.name ?? "Student"}{" "}
+                    {request.student?.student_number ? `(${request.student.student_number})` : ""}
+                  </p>
+                  <p>
+                    {request.email} · {request.phone}
+                  </p>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => reviewVerificationRequest(request.id, "rejected")}
+                  >
+                    Reject
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => reviewVerificationRequest(request.id, "approved")}
+                  >
+                    Verify supervisor
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Search & Filter Controls ── */}
       <Card className="shadow-card border-border/80">

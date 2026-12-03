@@ -18,6 +18,7 @@ use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\StudentPlacementJourneyController;
 use App\Http\Middleware\EnsureUniversityWorkspaceIsActive;
 
 
@@ -59,6 +60,14 @@ Route::middleware(['auth', EnsureUniversityWorkspaceIsActive::class])->group(fun
     Route::get('/reports', [HomeController::class, 'reports'])->name('reports');
     Route::get('/rbac', [HomeController::class, 'roles'])->name('rbac');
     Route::get('/admin', [HomeController::class, 'placements'])->name('admin');
+    Route::post('/student/prospective-companies', [StudentPlacementJourneyController::class, 'storeCompany'])
+        ->name('student.prospective-companies.store');
+    Route::post('/student/host-supervisor-verification', [StudentPlacementJourneyController::class, 'submitSupervisorVerification'])
+        ->name('student.host-supervisor-verification.store');
+    Route::patch('/host-supervisor-verification-requests/{verificationRequest}', [
+        StudentPlacementJourneyController::class,
+        'reviewSupervisorVerification',
+    ])->name('host-supervisor-verification-requests.review');
 
     // BUSINESS LOGIC ROUTES
 
@@ -95,6 +104,8 @@ Route::middleware(['auth', EnsureUniversityWorkspaceIsActive::class])->group(fun
     // Student operations
     Route::post('/students', [StudentController::class, 'store'])
         ->name('students.store');
+    Route::post('/students/complete-registration', [StudentController::class, 'completeRegistration'])
+        ->name('students.complete-registration');
 
     Route::put('/students/{id}', [StudentController::class, 'update'])
         ->name('students.update');

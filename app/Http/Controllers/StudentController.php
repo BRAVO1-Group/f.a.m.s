@@ -78,6 +78,52 @@ class StudentController extends Controller
             : back()->with('success', 'Student created successfully.');
     }
 
+    public function completeRegistration(Request $request)
+    {
+        $this->authorizeManagement();
+        $user = $request->user();
+        $universityId = UniversityTenant::idFor($user);
+
+        $validated = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'student_number' => ['required', 'string', 'max:100', 'unique:students,student_number'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'year_of_study' => ['nullable', 'integer', 'min:1', 'max:6'],
+            'program_id' => ['required', 'exists:programs,id'],
+            'status' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $registeredAccount = User::query()
+            ->whereKey($validated['user_id'])
+            ->where('university_id', $universityId)
+            ->whereHas('roles', fn ($query) => $query->where('slug', 'student'))
+            ->whereDoesntHave('student')
+            ->firstOrFail();
+
+        abort_unless(
+            UniversityTenant::programs($user)
+                ->whereKey($validated['program_id'])
+                ->where('status', 'active')
+                ->whereHas('department', fn ($query) => $query->where('status', 'active'))
+                ->exists(),
+            422,
+            'Select an active program from your university workspace.'
+        );
+
+        $student = Student::create([
+            'user_id' => $registeredAccount->id,
+            'program_id' => $validated['program_id'],
+            'student_number' => $validated['student_number'],
+            'phone' => $validated['phone'] ?? null,
+            'year_of_study' => $validated['year_of_study'] ?? 3,
+            'status' => $validated['status'] ?? 'active',
+        ]);
+
+        return $request->wantsJson()
+            ? response()->json(['student' => $student->load('user')], 201)
+            : back()->with('success', 'Student profile linked successfully.');
+    }
+
     public function update(Request $request, string $id)
     {
         $this->authorizeManagement();

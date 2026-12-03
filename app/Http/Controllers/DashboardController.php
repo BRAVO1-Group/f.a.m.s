@@ -79,6 +79,11 @@ class DashboardController extends Controller
             ->first();
 
         $placements = $student?->placements ?? collect();
+        $prospectiveCompanies = $student?->prospectiveCompanies ?? collect();
+        $supervisorVerificationRequest = $student?->supervisorVerificationRequests()
+            ->with('prospectiveCompany')
+            ->latest()
+            ->first();
 
         $activePlacement = $placements->firstWhere('status', 'active');
 
@@ -87,6 +92,8 @@ class DashboardController extends Controller
         );
         return [
             'student' => $student,
+            'prospectiveCompanies' => $prospectiveCompanies,
+            'supervisorVerificationRequest' => $supervisorVerificationRequest,
 
             'activePlacement' => $activePlacement,
 

@@ -13,7 +13,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getGreeting } from "./get-greeting";
-import { StudentPlacementJourney } from "./student-placement-journey";
+import {
+  StudentPlacementJourney,
+  type ProspectiveCompany,
+  type SupervisorVerificationRequest,
+} from "./student-placement-journey";
 import { AuditTrailPanel } from "./audit-trail-panel";
 
 // --------------------------------------------------
@@ -70,6 +74,19 @@ export type StudentPlacement = {
 };
 
 export type StudentDashboardData = {
+  student: {
+    id: number;
+    student_number: string | null;
+    program: {
+      department: {
+        university: {
+          name: string;
+        } | null;
+      } | null;
+    } | null;
+  } | null;
+  prospectiveCompanies: ProspectiveCompany[];
+  supervisorVerificationRequest: SupervisorVerificationRequest | null;
   activePlacement: StudentPlacement | null;
 
   placements: StudentPlacement[];
@@ -193,7 +210,14 @@ export function StudentDashboard({ name, dashboardData }: StudentDashboardProps)
         }
       />
 
-      <StudentPlacementJourney studentName={name} />
+      <StudentPlacementJourney
+        studentId={dashboardData.student?.id ?? null}
+        studentName={name}
+        studentNumber={dashboardData.student?.student_number ?? null}
+        universityName={dashboardData.student?.program?.department?.university?.name ?? null}
+        prospectiveCompanies={dashboardData.prospectiveCompanies ?? []}
+        supervisorVerificationRequest={dashboardData.supervisorVerificationRequest ?? null}
+      />
 
       {/* PLACEMENT AND SUPERVISOR */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,20 +1,16 @@
-import { useState } from "react";
-import { Link } from "@inertiajs/react";
+import { useEffect, useState } from "react";
+import { useForm } from "@inertiajs/react";
 import {
   Building2,
   Check,
   CheckCircle2,
-  Copy,
   Download,
-  ExternalLink,
   FileCheck2,
   FileText,
-  KeyRound,
-  Mail,
   Plus,
   Send,
+  ShieldCheck,
   Upload,
-  UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -25,124 +21,117 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { enqueueOfflineAction, isAppOffline } from "@/components/ui/network-banner";
 
 export type PlacementJourneyState = {
-  stage: 1 | 2 | 3 | 4;
-  prospectiveCompanies: { name: string; industry: string; city: string }[];
-  universityLetterIssued: boolean;
-  testimonialIssued: boolean;
-  confirmedCompany: string;
+  confirmedCompanyId: string;
   confirmationLetterFileName: string;
   confirmationUploadedAt: string;
-  fieldMentorName: string;
-  fieldMentorTitle: string;
-  fieldMentorEmail: string;
-  fieldMentorPhone: string;
-  otpCode: string;
-  mentorInviteDispatched: boolean;
 };
 
-const JOURNEY_STORAGE_KEY = "interntrack_student_placement_journey_v1";
-
-const DEFAULT_JOURNEY: PlacementJourneyState = {
-  stage: 3,
-  prospectiveCompanies: [
-    { name: "TechCorp Solutions Uganda Ltd", industry: "Enterprise Software & Cloud", city: "Kampala" },
-    { name: "MTN Uganda — Digital Services", industry: "Telecommunications & FinTech", city: "Kampala" },
-    { name: "Centenary Technology Services", industry: "Banking & Core Systems", city: "Kampala" },
-  ],
-  universityLetterIssued: true,
-  testimonialIssued: true,
-  confirmedCompany: "TechCorp Solutions Uganda Ltd",
-  confirmationLetterFileName: "TechCorp_Internship_Acceptance_Letter_2026.pdf",
-  confirmationUploadedAt: "2026-11-15",
-  fieldMentorName: "Eng. James Otieno",
-  fieldMentorTitle: "Lead Systems Architect",
-  fieldMentorEmail: "james.otieno@techcorp.co.ug",
-  fieldMentorPhone: "+256 701 884 310",
-  otpCode: "OTP-849201",
-  mentorInviteDispatched: true,
+export type ProspectiveCompany = {
+  id: number;
+  name: string;
+  industry: string;
+  city: string | null;
 };
 
-function loadJourney(): PlacementJourneyState {
-  try {
-    const raw = localStorage.getItem(JOURNEY_STORAGE_KEY);
-    if (!raw) return DEFAULT_JOURNEY;
-    return JSON.parse(raw) as PlacementJourneyState;
-  } catch {
-    return DEFAULT_JOURNEY;
-  }
-}
+export type SupervisorVerificationRequest = {
+  id: number;
+  prospective_company_id: number;
+  supervisor_name: string;
+  job_title: string;
+  email: string;
+  phone: string;
+  status: "pending" | "approved" | "rejected";
+  review_note: string | null;
+  prospective_company: { name: string } | null;
+};
 
-function saveJourney(state: PlacementJourneyState) {
-  try {
-    localStorage.setItem(JOURNEY_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // ignore storage errors
-  }
-}
+type StudentPlacementJourneyProps = {
+  studentId: number | null;
+  studentName: string;
+  studentNumber: string | null;
+  universityName: string | null;
+  prospectiveCompanies: ProspectiveCompany[];
+  supervisorVerificationRequest: SupervisorVerificationRequest | null;
+};
 
-export function StudentPlacementJourney({ studentName }: { studentName: string }) {
-  const [journey, setJourney] = useState<PlacementJourneyState>(loadJourney);
-  const [activeStageTab, setActiveStageTab] = useState<1 | 2 | 3 | 4>(journey.stage);
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
 
-  // Stage 1: Add prospective company
-  const [newCompany, setNewCompany] = useState({ name: "", industry: "", city: "Kampala" });
-
-  // Stage 3: Confirm company & upload acceptance letter
-  const [selectedAcceptedCompany, setSelectedAcceptedCompany] = useState(
-    journey.confirmedCompany || journey.prospectiveCompanies[0]?.name || "",
-  );
-  const [uploadedFile, setUploadedFile] = useState(journey.confirmationLetterFileName);
-  const [confirmUploadDialog, setConfirmUploadDialog] = useState(false);
-
-  // Stage 4: Submit host field supervisor details & dispatch OTP onboarding link
-  const [mentorForm, setMentorForm] = useState({
-    name: journey.fieldMentorName,
-    title: journey.fieldMentorTitle,
-    email: journey.fieldMentorEmail,
-    phone: journey.fieldMentorPhone,
+    return entities[character] ?? character;
   });
+}
+
+export function StudentPlacementJourney({
+  studentId,
+  studentName,
+  studentNumber,
+  universityName,
+  prospectiveCompanies,
+  supervisorVerificationRequest,
+}: StudentPlacementJourneyProps) {
+  const [journey, setJourney] = useState<PlacementJourneyState>({
+    confirmedCompanyId: "",
+    confirmationLetterFileName: "",
+    confirmationUploadedAt: "",
+  });
+  const [activeStageTab, setActiveStageTab] = useState<1 | 2 | 3 | 4>(1);
+  const companyForm = useForm({ name: "", industry: "", city: "" });
+  const supervisorForm = useForm({
+    prospective_company_id: "",
+    name: "",
+    job_title: "",
+    email: "",
+    phone: "",
+  });
+  const [selectedAcceptedCompanyId, setSelectedAcceptedCompanyId] = useState("");
+  const [uploadedFile, setUploadedFile] = useState("");
+  const [confirmUploadDialog, setConfirmUploadDialog] = useState(false);
   const [confirmMentorDialog, setConfirmMentorDialog] = useState(false);
 
+  useEffect(() => {
+    if (
+      !selectedAcceptedCompanyId ||
+      !prospectiveCompanies.some((company) => String(company.id) === selectedAcceptedCompanyId)
+    ) {
+      setSelectedAcceptedCompanyId(String(prospectiveCompanies[0]?.id ?? ""));
+    }
+  }, [prospectiveCompanies, selectedAcceptedCompanyId]);
+
+  const confirmedCompanyId =
+    journey.confirmedCompanyId ||
+    String(supervisorVerificationRequest?.prospective_company_id ?? "");
+  const confirmedCompany = prospectiveCompanies.find(
+    (company) => String(company.id) === confirmedCompanyId,
+  );
+  const requestForConfirmedCompany =
+    supervisorVerificationRequest?.prospective_company_id === Number(confirmedCompanyId)
+      ? supervisorVerificationRequest
+      : null;
+
   function updateJourney(patch: Partial<PlacementJourneyState>) {
-    const updated = { ...journey, ...patch };
-    setJourney(updated);
-    saveJourney(updated);
+    setJourney((current) => ({ ...current, ...patch }));
   }
 
   function handleAddProspectiveCompany(e: React.FormEvent) {
     e.preventDefault();
-    if (!newCompany.name.trim() || !newCompany.industry.trim()) {
-      toast.warning("Empty Form Warning", {
-        description: "Please enter both the prospective company name and its industry/sector.",
-      });
-      return;
-    }
-    const list = [
-      ...journey.prospectiveCompanies,
-      {
-        name: newCompany.name.trim(),
-        industry: newCompany.industry.trim() || "Technology & Operations",
-        city: newCompany.city.trim() || "Kampala",
+    companyForm.post("/student/prospective-companies", {
+      preserveScroll: true,
+      onSuccess: () => {
+        companyForm.reset();
+        toast.success("Company added to your placement shortlist");
       },
-    ];
-    updateJourney({
-      prospectiveCompanies: list,
-      universityLetterIssued: true,
-      testimonialIssued: true,
-      stage: Math.max(journey.stage, 2) as 1 | 2 | 3 | 4,
-    });
-    if (!selectedAcceptedCompany) setSelectedAcceptedCompany(newCompany.name.trim());
-    setNewCompany({ name: "", industry: "", city: "Kampala" });
-
-    if (isAppOffline()) {
-      enqueueOfflineAction("prospective_company", `Added company: ${newCompany.name}`);
-    }
-    toast.success("Prospective company submitted to University", {
-      description:
-        "Your Introductory Placement Letter and Academic Testimonial are ready for download in Step 2.",
+      onError: (errors) => {
+        toast.error(Object.values(errors).join(" ") || "Could not add this company.");
+      },
     });
   }
 
@@ -156,19 +145,24 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
       docType === "placement_letter"
         ? "OFFICIAL INTRODUCTORY PLACEMENT LETTER"
         : "ACADEMIC TESTIMONIAL & GOOD STANDING CERTIFICATE";
-    const companiesList = journey.prospectiveCompanies.map((c) => c.name).join(", ");
+    const companiesList = prospectiveCompanies
+      .map((company) => escapeHtml(company.name))
+      .join(", ");
+    const safeStudentName = escapeHtml(studentName);
+    const safeStudentNumber = escapeHtml(studentNumber || "Not provided");
+    const safeUniversityName = escapeHtml(universityName || "University");
     w.document.write(`<html><head><title>${title}</title></head>
       <body style="font-family:Georgia,serif;max-width:720px;margin:40px auto;line-height:1.6;color:#111">
         <div style="border-bottom:2px solid #18221B;padding-bottom:16px;margin-bottom:24px">
-          <h2 style="margin:0;color:#18221B">OFFICE OF THE INDUSTRIAL TRAINING COORDINATOR</h2>
-          <p style="margin:4px 0 0;font-size:13px;color:#555">Faculty of Computing &amp; Engineering · Academic Year 2026</p>
+          <h2 style="margin:0;color:#18221B">${safeUniversityName}</h2>
+          <p style="margin:4px 0 0;font-size:13px;color:#555">Industrial Training Office</p>
         </div>
         <h3 style="text-decoration:underline">${title}</h3>
-        <p><strong>Student Candidate:</strong> ${studentName} (Reg No: CS/2021/0042)</p>
-        <p><strong>Approved Prospective Host Organizations:</strong> ${companiesList}</p>
+        <p><strong>Student Candidate:</strong> ${safeStudentName} (Student ID: ${safeStudentNumber})</p>
+        <p><strong>Prospective Host Organizations:</strong> ${companiesList || "None submitted"}</p>
         <p>To Whom It May Concern,</p>
-        <p>This is to certify that <strong>${studentName}</strong> is a registered student in good academic and disciplinary standing required to undertake a 12-week supervised Industrial Attachment. We kindly request your organization to consider the student for an internship placement.</p>
-        <p style="margin-top:40px">Signed:<br/><strong>Dr. Peter Kamau</strong><br/>University Attachment Coordinator</p>
+        <p>This is to certify that <strong>${safeStudentName}</strong> is a registered student of ${safeUniversityName} seeking a supervised industrial attachment. We kindly request your organization to consider the student for an internship placement.</p>
+        <p style="margin-top:40px">Signed:<br/><strong>University Industrial Training Office</strong></p>
       </body></html>`);
     w.document.close();
     w.focus();
@@ -176,124 +170,108 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
   }
 
   function executeConfirmCompanyUpload() {
-    const fileName =
-      uploadedFile.trim() ||
-      `${selectedAcceptedCompany.replace(/\s+/g, "_")}_Acceptance_Letter_2026.pdf`;
+    const selectedCompany = prospectiveCompanies.find(
+      (company) => String(company.id) === selectedAcceptedCompanyId,
+    );
+    if (!selectedCompany || !uploadedFile.trim()) {
+      toast.error("Select your accepted company and attach its confirmation letter.");
+      return;
+    }
+
+    const fileName = uploadedFile.trim();
     updateJourney({
-      confirmedCompany: selectedAcceptedCompany,
+      confirmedCompanyId: String(selectedCompany.id),
       confirmationLetterFileName: fileName,
       confirmationUploadedAt: new Date().toISOString().slice(0, 10),
-      stage: 4,
     });
-    setUploadedFile(fileName);
+    supervisorForm.setData("prospective_company_id", String(selectedCompany.id));
     setConfirmUploadDialog(false);
     setActiveStageTab(4);
 
-    if (isAppOffline()) {
-      enqueueOfflineAction(
-        "company_confirmation",
-        `Confirmed ${selectedAcceptedCompany} & uploaded ${fileName}`,
-      );
-    }
-    toast.success("Company Acceptance Letter Uploaded & Confirmed", {
-      description: `Proceed to Step 4 to submit your Host Field Supervisor's details at ${selectedAcceptedCompany}.`,
+    toast.success("Accepted company confirmed", {
+      description: `Continue by submitting the host supervisor details for ${selectedCompany.name}.`,
     });
   }
 
-  function executeSubmitMentorAndDispatchOtp() {
-    const newOtp = journey.otpCode || `OTP-${Math.floor(100000 + Math.random() * 900000)}`;
-    updateJourney({
-      fieldMentorName: mentorForm.name.trim(),
-      fieldMentorTitle: mentorForm.title.trim(),
-      fieldMentorEmail: mentorForm.email.trim(),
-      fieldMentorPhone: mentorForm.phone.trim(),
-      otpCode: newOtp,
-      mentorInviteDispatched: true,
-      stage: 4,
-    });
-    setConfirmMentorDialog(false);
-
-    if (isAppOffline()) {
-      enqueueOfflineAction(
-        "mentor_otp_dispatch",
-        `Queued Host Field Supervisor OTP invite for ${mentorForm.email}`,
+  function executeSubmitMentorForVerification() {
+    if (!confirmedCompany || !journey.confirmationLetterFileName) {
+      toast.error(
+        "Confirm your accepted company and attach its letter before submitting a supervisor.",
       );
+      return;
     }
-    toast.success("Host Field Supervisor Details Submitted & OTP Link Dispatched", {
-      description: `A special onboarding link with One-Time Password (${newOtp}) has been sent to ${mentorForm.email}.`,
+
+    supervisorForm.post("/student/host-supervisor-verification", {
+      preserveScroll: true,
+      onSuccess: () => {
+        setConfirmMentorDialog(false);
+        toast.success("Supervisor details sent to your University Admin for verification");
+      },
+      onError: (errors) => {
+        toast.error(Object.values(errors).join(" ") || "Could not submit supervisor details.");
+      },
     });
   }
 
-  const onboardingLink = `/mentor-onboard?student=${encodeURIComponent(
-    studentName,
-  )}&reg=${encodeURIComponent("CS/2021/0042")}&company=${encodeURIComponent(
-    journey.confirmedCompany || "TechCorp Solutions Uganda Ltd",
-  )}&mentor=${encodeURIComponent(
-    journey.fieldMentorName || "Eng. James Otieno",
-  )}&email=${encodeURIComponent(
-    journey.fieldMentorEmail || "james.otieno@techcorp.co.ug",
-  )}&otp=${encodeURIComponent(journey.otpCode || "OTP-849201")}`;
+  const approvedRequest = requestForConfirmedCompany?.status === "approved";
 
   const steps = [
     {
       num: 1 as const,
       title: "1. Submit Hopeful Companies",
-      done: journey.prospectiveCompanies.length > 0,
+      done: prospectiveCompanies.length > 0,
     },
     {
       num: 2 as const,
       title: "2. Placement Letter & Testimonial",
-      done: journey.universityLetterIssued,
+      done: prospectiveCompanies.length > 0,
     },
     {
       num: 3 as const,
       title: "3. Upload Acceptance Letter",
-      done: Boolean(journey.confirmedCompany && journey.confirmationLetterFileName),
+      done: Boolean(journey.confirmedCompanyId && journey.confirmationLetterFileName),
     },
     {
       num: 4 as const,
-      title: "4. Host Field Supervisor & OTP Link",
-      done: journey.mentorInviteDispatched,
+      title: "4. Host Supervisor Verification",
+      done: approvedRequest,
     },
   ];
 
   return (
     <Card className="rounded-xl border border-border/60 bg-card">
       <CardHeader className="p-5 pb-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <CardTitle className="text-base font-semibold">
-              Internship Placement &amp; Supervisor Onboarding Journey
-            </CardTitle>
+            <CardTitle className="text-base font-semibold">Internship Placement Journey</CardTitle>
             <CardDescription>
-              Submit prospective companies, download your university placement letter &amp;
-              testimonial, upload your company acceptance letter, and link your host field supervisor
+              Add your own prospective companies, then submit your host supervisor for University
+              Admin verification.
             </CardDescription>
           </div>
           <Badge variant="secondary" className="w-fit text-xs">
-            {journey.mentorInviteDispatched ? "All 4 Steps Complete" : `Stage ${journey.stage} of 4`}
+            {approvedRequest ? "Supervisor Verified" : `Step ${activeStageTab} of 4`}
           </Badge>
         </div>
 
-        {/* 4-Step Interactive Progress Stepper */}
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {steps.map((s) => {
-            const active = activeStageTab === s.num;
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {steps.map((step) => {
+            const active = activeStageTab === step.num;
             return (
               <button
-                key={s.num}
+                key={step.num}
                 type="button"
-                onClick={() => setActiveStageTab(s.num)}
-                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition cursor-pointer ${
+                onClick={() => setActiveStageTab(step.num)}
+                className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition ${
                   active
                     ? "border-foreground bg-foreground text-background"
-                    : s.done
+                    : step.done
                       ? "border-border/70 bg-muted/50 text-foreground hover:bg-muted"
                       : "border-border/50 bg-background text-muted-foreground hover:bg-muted/30"
                 }`}
               >
-                <span className="truncate">{s.title}</span>
-                {s.done && (
+                <span className="truncate">{step.title}</span>
+                {step.done && (
                   <CheckCircle2
                     className={`size-3.5 shrink-0 ${
                       active ? "text-primary" : "text-[#589E10] dark:text-primary"
@@ -307,74 +285,113 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
       </CardHeader>
 
       <CardContent className="p-5 pt-2">
-        {/* STAGE 1: Submit Prospective Companies */}
-        {activeStageTab === 1 && (
+        {studentId === null && (
+          <Alert variant="destructive">
+            <AlertTitle>Student profile unavailable</AlertTitle>
+            <AlertDescription>
+              Your account is not linked to a student profile. Contact your University Admin.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {studentId !== null && activeStageTab === 1 && (
           <div className="space-y-4">
             <Alert className="border-border/60 bg-muted/30">
               <Building2 className="size-4" />
               <AlertTitle className="text-xs font-semibold">
-                Stage 1: Submit Prospective Companies You Hope to Work In
+                Step 1: Add your prospective host companies
               </AlertTitle>
               <AlertDescription className="text-xs text-muted-foreground">
-                List the organizations you are applying to so the University can issue your
-                Introductory Placement Letter and Academic Testimonial.
+                These choices are saved to your student account and are not shared with other
+                students.
               </AlertDescription>
             </Alert>
 
-            <div className="grid gap-2.5 sm:grid-cols-3">
-              {journey.prospectiveCompanies.map((comp, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-lg border border-border/60 bg-background/60 p-3 text-xs space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-foreground truncate">{comp.name}</span>
-                    <Badge variant="outline" className="text-[10px] shrink-0">
-                      Choice #{idx + 1}
-                    </Badge>
+            {prospectiveCompanies.length > 0 ? (
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {prospectiveCompanies.map((company, index) => (
+                  <div
+                    key={company.id}
+                    className="space-y-1 rounded-lg border border-border/60 bg-background/60 p-3 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-semibold text-foreground">{company.name}</span>
+                      <Badge variant="outline" className="shrink-0 text-[10px]">
+                        Choice #{index + 1}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      {company.industry}
+                      {company.city ? ` · ${company.city}` : ""}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    {comp.industry} · {comp.city}
-                  </p>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-xs text-muted-foreground">
+                You have not added any prospective companies yet.
+              </p>
+            )}
 
-            <form
-              onSubmit={handleAddProspectiveCompany}
-              className="grid gap-2.5 sm:grid-cols-4 pt-1"
-            >
-              <Input
-                placeholder="Company name (e.g. Stanbic Bank)"
-                value={newCompany.name}
-                onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })}
-                className="h-9 text-xs sm:col-span-2"
-              />
-              <Input
-                placeholder="Industry / Sector"
-                value={newCompany.industry}
-                onChange={(e) => setNewCompany({ ...newCompany, industry: e.target.value })}
-                className="h-9 text-xs"
-              />
-              <Button type="submit" size="sm" className="h-9 text-xs font-medium gap-1.5">
-                <Plus className="size-3.5" />
-                Submit Company
-              </Button>
+            <form onSubmit={handleAddProspectiveCompany} className="grid gap-2.5 sm:grid-cols-4">
+              <div className="sm:col-span-2">
+                <Input
+                  placeholder="Company name"
+                  value={companyForm.data.name}
+                  onChange={(event) => companyForm.setData("name", event.target.value)}
+                  className="h-9 text-xs"
+                  maxLength={255}
+                  required
+                />
+                {companyForm.errors.name && (
+                  <p className="mt-1 text-xs text-destructive">{companyForm.errors.name}</p>
+                )}
+              </div>
+              <div>
+                <Input
+                  placeholder="Industry / sector"
+                  value={companyForm.data.industry}
+                  onChange={(event) => companyForm.setData("industry", event.target.value)}
+                  className="h-9 text-xs"
+                  maxLength={255}
+                  required
+                />
+                {companyForm.errors.industry && (
+                  <p className="mt-1 text-xs text-destructive">{companyForm.errors.industry}</p>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="City (optional)"
+                  value={companyForm.data.city}
+                  onChange={(event) => companyForm.setData("city", event.target.value)}
+                  className="h-9 min-w-0 text-xs"
+                  maxLength={255}
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={companyForm.processing}
+                  className="h-9 shrink-0 gap-1.5 text-xs font-medium"
+                >
+                  <Plus className="size-3.5" />
+                  Add
+                </Button>
+              </div>
             </form>
           </div>
         )}
 
-        {/* STAGE 2: Download University Placement Letter & Testimonial */}
-        {activeStageTab === 2 && (
+        {studentId !== null && activeStageTab === 2 && (
           <div className="space-y-4">
             <Alert className="border-border/60 bg-muted/30">
               <FileText className="size-4" />
               <AlertTitle className="text-xs font-semibold">
-                Stage 2: University Introductory Placement Letter &amp; Academic Testimonial
+                Step 2: Placement letter and testimonial
               </AlertTitle>
               <AlertDescription className="text-xs text-muted-foreground">
-                The University has issued your official placement request letter and academic
-                testimonial. Download or print them to present to your prospective companies.
+                Download or print the university documents to present to your prospective companies.
+                The documents use your profile and your own company list.
               </AlertDescription>
             </Alert>
 
@@ -385,286 +402,280 @@ export function StudentPlacementJourney({ studentName }: { studentName: string }
                     Introductory Placement Letter
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    Official university introduction addressed to your prospective employers
+                    University introduction addressed to prospective employers
                   </p>
                 </div>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
+                  disabled={prospectiveCompanies.length === 0}
                   onClick={() => printUniversityDocument("placement_letter")}
-                  className="h-8 text-xs font-medium gap-1.5 shrink-0"
+                  className="h-8 shrink-0 gap-1.5 text-xs font-medium"
                 >
                   <Download className="size-3.5" />
-                  Download Letter
+                  Download
                 </Button>
               </div>
-
               <div className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/60 p-4">
                 <div className="space-y-1">
-                  <p className="text-xs font-semibold text-foreground">
-                    Academic Testimonial Certificate
-                  </p>
+                  <p className="text-xs font-semibold text-foreground">Academic Testimonial</p>
                   <p className="text-[11px] text-muted-foreground">
-                    Certified academic standing &amp; recommendation from your faculty dean
+                    Student information and prospective host choices
                   </p>
                 </div>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
+                  disabled={prospectiveCompanies.length === 0}
                   onClick={() => printUniversityDocument("testimonial")}
-                  className="h-8 text-xs font-medium gap-1.5 shrink-0"
+                  className="h-8 shrink-0 gap-1.5 text-xs font-medium"
                 >
                   <Download className="size-3.5" />
-                  Download Testimonial
+                  Download
                 </Button>
               </div>
             </div>
-
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => setActiveStageTab(3)}
-                className="h-8 text-xs font-medium"
-              >
-                Next: Confirm Accepted Company →
-              </Button>
-            </div>
+            {prospectiveCompanies.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                Add at least one company in Step 1 to generate these documents.
+              </p>
+            )}
           </div>
         )}
 
-        {/* STAGE 3: Confirm Accepted Company & Upload Acceptance Letter */}
-        {activeStageTab === 3 && (
+        {studentId !== null && activeStageTab === 3 && (
           <div className="space-y-4">
             <Alert className="border-border/60 bg-muted/30">
               <FileCheck2 className="size-4" />
               <AlertTitle className="text-xs font-semibold">
-                Stage 3: Confirm Company &amp; Upload Acceptance / Confirmation Letter
+                Step 3: Confirm your accepted company
               </AlertTitle>
               <AlertDescription className="text-xs text-muted-foreground">
-                Select which company accepted your application and upload the signed confirmation
-                letter they gave you.
+                Choose the company that accepted you and select its confirmation letter before
+                proceeding.
               </AlertDescription>
             </Alert>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label className="text-xs">Company That Granted Your Internship</Label>
-                <select
-                  value={selectedAcceptedCompany}
-                  onChange={(e) => setSelectedAcceptedCompany(e.target.value)}
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-xs shadow-2xs outline-none focus:ring-2 focus:ring-ring"
-                >
-                  {journey.prospectiveCompanies.map((c, idx) => (
-                    <option key={idx} value={c.name}>
-                      {c.name} ({c.city})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs">Company Confirmation Letter (PDF / Scan)</Label>
-                <div className="flex items-center gap-2">
+            {prospectiveCompanies.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                Add your prospective company choices in Step 1 first.
+              </p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Accepted company</Label>
+                  <select
+                    value={selectedAcceptedCompanyId}
+                    onChange={(event) => setSelectedAcceptedCompanyId(event.target.value)}
+                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-xs shadow-2xs outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    {prospectiveCompanies.map((company) => (
+                      <option key={company.id} value={company.id}>
+                        {company.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Confirmation letter</Label>
                   <Input
                     type="file"
                     accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) setUploadedFile(file.name);
-                    }}
+                    onChange={(event) => setUploadedFile(event.target.files?.[0]?.name ?? "")}
                     className="h-9 text-xs"
                   />
+                  {uploadedFile && (
+                    <p className="flex items-center gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
+                      <Check className="size-3.5 text-[#589E10] dark:text-primary" />
+                      Selected: <span className="font-mono text-foreground">{uploadedFile}</span>
+                    </p>
+                  )}
                 </div>
-                {uploadedFile && (
-                  <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-0.5">
-                    <Check className="size-3.5 text-[#589E10] dark:text-primary" />
-                    Attached: <span className="font-mono text-foreground">{uploadedFile}</span>
-                  </p>
-                )}
               </div>
-            </div>
+            )}
 
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex items-center justify-between gap-3 pt-1">
               <span className="text-[11px] text-muted-foreground">
-                Last verified upload: {journey.confirmationUploadedAt}
+                {journey.confirmationUploadedAt
+                  ? `Confirmed ${journey.confirmationUploadedAt}`
+                  : "No company confirmed yet"}
               </span>
               <Button
                 type="button"
                 size="sm"
+                disabled={prospectiveCompanies.length === 0}
                 onClick={() => {
-                  if (!selectedAcceptedCompany.trim() || !uploadedFile.trim()) {
-                    toast.warning("Empty Form Warning", {
-                      description:
-                        "Please select the accepted company and attach your confirmation letter before saving.",
-                    });
+                  if (!selectedAcceptedCompanyId || !uploadedFile.trim()) {
+                    toast.warning("Select an accepted company and confirmation letter first.");
                     return;
                   }
                   setConfirmUploadDialog(true);
                 }}
-                className="h-8 text-xs font-semibold gap-1.5"
+                className="h-8 gap-1.5 text-xs font-semibold"
               >
                 <Upload className="size-3.5" />
-                Confirm Company &amp; Save Letter
+                Confirm company
               </Button>
             </div>
           </div>
         )}
 
-        {/* STAGE 4: Submit Host Field Supervisor Details & Special OTP Onboarding Link */}
-        {activeStageTab === 4 && (
+        {studentId !== null && activeStageTab === 4 && (
           <div className="space-y-4">
             <Alert className="border-border/60 bg-muted/30">
-              <KeyRound className="size-4" />
+              <ShieldCheck className="size-4" />
               <AlertTitle className="text-xs font-semibold">
-                Stage 4: Submit Host Field Supervisor Details &amp; Special OTP Onboarding Link
+                Step 4: Submit host supervisor for verification
               </AlertTitle>
               <AlertDescription className="text-xs text-muted-foreground">
-                Provide your Host Field Supervisor&apos;s details and email at{" "}
-                <strong>{journey.confirmedCompany}</strong>. The University Admin dispatches a
-                special link with a One-Time Password (OTP) showing you as their assigned student.
+                {confirmedCompany
+                  ? `Submit the supervisor details for ${confirmedCompany.name}. Your University Admin will review the request.`
+                  : "Confirm your accepted company in Step 3 before submitting supervisor details."}
               </AlertDescription>
             </Alert>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="space-y-1">
-                <Label className="text-xs">Host Field Supervisor Full Name</Label>
-                <Input
-                  value={mentorForm.name}
-                  onChange={(e) => setMentorForm({ ...mentorForm, name: e.target.value })}
-                  placeholder="e.g. Eng. James Otieno"
-                  className="h-9 text-xs"
-                />
+            {requestForConfirmedCompany && (
+              <div className="space-y-1 rounded-lg border border-border/60 bg-muted/30 p-3 text-xs">
+                <p className="font-medium">
+                  Verification {requestForConfirmedCompany.status}
+                  {requestForConfirmedCompany.prospective_company
+                    ? ` · ${requestForConfirmedCompany.prospective_company.name}`
+                    : ""}
+                </p>
+                {requestForConfirmedCompany.review_note && (
+                  <p className="text-muted-foreground">{requestForConfirmedCompany.review_note}</p>
+                )}
               </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Job Title / Position</Label>
-                <Input
-                  value={mentorForm.title}
-                  onChange={(e) => setMentorForm({ ...mentorForm, title: e.target.value })}
-                  placeholder="e.g. Lead Systems Architect"
-                  className="h-9 text-xs"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Official Company Email</Label>
-                <Input
-                  type="email"
-                  value={mentorForm.email}
-                  onChange={(e) => setMentorForm({ ...mentorForm, email: e.target.value })}
-                  placeholder="supervisor@company.co.ug"
-                  className="h-9 text-xs"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Phone Number</Label>
-                <Input
-                  value={mentorForm.phone}
-                  onChange={(e) => setMentorForm({ ...mentorForm, phone: e.target.value })}
-                  placeholder="+256 701 ..."
-                  className="h-9 text-xs"
-                />
-              </div>
-            </div>
+            )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => {
-                  if (
-                    !mentorForm.name.trim() ||
-                    !mentorForm.title.trim() ||
-                    !mentorForm.email.trim() ||
-                    !mentorForm.phone.trim()
-                  ) {
-                    toast.warning("Empty Form Warning", {
-                      description:
-                        "Please complete all Host Field Supervisor fields (Full Name, Job Title, Official Email, and Phone Number).",
-                    });
-                    return;
-                  }
-                  setConfirmMentorDialog(true);
-                }}
-                className="h-8 text-xs font-semibold gap-1.5"
-              >
-                <Send className="size-3.5" />
-                Submit Host Field Supervisor Details &amp; Send OTP Link
-              </Button>
-
-              {journey.mentorInviteDispatched && (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/60 bg-muted/40 px-3 py-1.5 text-xs">
-                  <span className="text-muted-foreground">
-                    Dispatched OTP: <strong className="font-mono text-foreground">{journey.otpCode}</strong>
-                  </span>
+            {!["pending", "approved"].includes(requestForConfirmedCompany?.status ?? "") && (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Supervisor full name</Label>
+                    <Input
+                      value={supervisorForm.data.name}
+                      onChange={(event) => supervisorForm.setData("name", event.target.value)}
+                      placeholder="Full name"
+                      maxLength={255}
+                      className="h-9 text-xs"
+                    />
+                    {supervisorForm.errors.name && (
+                      <p className="text-xs text-destructive">{supervisorForm.errors.name}</p>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Job title</Label>
+                    <Input
+                      value={supervisorForm.data.job_title}
+                      onChange={(event) => supervisorForm.setData("job_title", event.target.value)}
+                      placeholder="Job title"
+                      maxLength={255}
+                      className="h-9 text-xs"
+                    />
+                    {supervisorForm.errors.job_title && (
+                      <p className="text-xs text-destructive">{supervisorForm.errors.job_title}</p>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Work email</Label>
+                    <Input
+                      type="email"
+                      value={supervisorForm.data.email}
+                      onChange={(event) => supervisorForm.setData("email", event.target.value)}
+                      placeholder="name@company.com"
+                      maxLength={255}
+                      className="h-9 text-xs"
+                    />
+                    {supervisorForm.errors.email && (
+                      <p className="text-xs text-destructive">{supervisorForm.errors.email}</p>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Phone number</Label>
+                    <Input
+                      value={supervisorForm.data.phone}
+                      onChange={(event) => supervisorForm.setData("phone", event.target.value)}
+                      placeholder="Phone number"
+                      maxLength={50}
+                      className="h-9 text-xs"
+                    />
+                    {supervisorForm.errors.phone && (
+                      <p className="text-xs text-destructive">{supervisorForm.errors.phone}</p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex justify-end pt-1">
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
+                    disabled={
+                      !confirmedCompany ||
+                      !journey.confirmationLetterFileName ||
+                      supervisorForm.processing
+                    }
                     onClick={() => {
-                      navigator.clipboard?.writeText(window.location.origin + onboardingLink);
-                      toast.success("Special Host Field Supervisor OTP Link copied to clipboard");
+                      if (
+                        !supervisorForm.data.name.trim() ||
+                        !supervisorForm.data.job_title.trim() ||
+                        !supervisorForm.data.email.trim() ||
+                        !supervisorForm.data.phone.trim()
+                      ) {
+                        toast.warning("Complete all supervisor details before submitting.");
+                        return;
+                      }
+                      setConfirmMentorDialog(true);
                     }}
-                    className="h-7 px-2 text-[11px] gap-1"
+                    className="h-8 gap-1.5 text-xs font-semibold"
                   >
-                    <Copy className="size-3" />
-                    Copy Link
-                  </Button>
-                  <Button
-                    asChild
-                    size="sm"
-                    variant="secondary"
-                    className="h-7 px-2.5 text-[11px] font-medium gap-1"
-                  >
-                    <Link href={onboardingLink}>
-                      <span>Open Host Field Supervisor Onboarding Link</span>
-                      <ExternalLink className="size-3" />
-                    </Link>
+                    <Send className="size-3.5" />
+                    Send to University Admin
                   </Button>
                 </div>
-              )}
-            </div>
+              </>
+            )}
           </div>
         )}
       </CardContent>
 
-      {/* Yes / No Confirmation Dialog 1: Confirm Accepted Company & Upload Letter */}
       <ConfirmDialog
         open={confirmUploadDialog}
         onOpenChange={setConfirmUploadDialog}
-        title="Confirm Accepted Host Company & Upload Letter?"
+        title="Confirm accepted company?"
         description={
           <>
-            Are you sure you want to confirm <strong>{selectedAcceptedCompany}</strong> as your
-            official internship host organization and submit{" "}
-            <code className="text-foreground">
-              {uploadedFile || "Acceptance_Confirmation_Letter.pdf"}
-            </code>{" "}
-            to the University Administration?
+            Confirm{" "}
+            <strong>
+              {
+                prospectiveCompanies.find(
+                  (company) => String(company.id) === selectedAcceptedCompanyId,
+                )?.name
+              }
+            </strong>{" "}
+            as your accepted host company and select{" "}
+            <code className="text-foreground">{uploadedFile}</code>?
           </>
         }
-        confirmLabel="Yes, Confirm & Upload"
-        cancelLabel="No, Review Again"
+        confirmLabel="Confirm company"
+        cancelLabel="Review"
         onConfirm={executeConfirmCompanyUpload}
       />
 
-      {/* Yes / No Confirmation Dialog 2: Submit Host Field Supervisor Details & Send OTP Link */}
       <ConfirmDialog
         open={confirmMentorDialog}
         onOpenChange={setConfirmMentorDialog}
-        title="Submit Host Field Supervisor Details & Send OTP Onboarding Link?"
+        title="Send supervisor details for verification?"
         description={
           <>
-            This will register <strong>{mentorForm.name}</strong> ({mentorForm.email}) as your
-            Host Field Supervisor at <strong>{journey.confirmedCompany}</strong> and dispatch a
-            special onboarding link with a One-Time Password showing you as their assigned student.
-            Do you want to proceed?
+            Send <strong>{supervisorForm.data.name}</strong> ({supervisorForm.data.email}) for
+            University Admin verification at <strong>{confirmedCompany?.name}</strong>?
           </>
         }
-        confirmLabel="Yes, Dispatch OTP Link"
-        cancelLabel="No, Cancel"
-        onConfirm={executeSubmitMentorAndDispatchOtp}
+        confirmLabel="Submit for verification"
+        cancelLabel="Review details"
+        onConfirm={executeSubmitMentorForVerification}
       />
     </Card>
   );

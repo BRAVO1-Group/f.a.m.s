@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -30,6 +30,12 @@ export default function StudentsPage() {
   const { userId, role } = useAppUser();
   const { props } = usePage<{
     students?: any[];
+    registeredStudentAccounts?: Array<{
+      id: number;
+      name: string;
+      email: string;
+      created_at: string;
+    }>;
     programs?: Array<{
       id: number;
       name: string;
@@ -46,7 +52,13 @@ export default function StudentsPage() {
   const [supervisorsList, setSupervisorsList] = useState<MockSupervisor[]>(getStoredSupervisors);
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [selectedRegisteredAccount, setSelectedRegisteredAccount] = useState<{
+    id: number;
+    name: string;
+    email: string;
+  } | null>(null);
   const studentForm = useForm({
+    user_id: "",
     name: "",
     email: "",
     student_number: "",
@@ -160,18 +172,43 @@ export default function StudentsPage() {
       "Student Placement Management"
     : mockSupervisor?.organization_name ?? "Host Organization";
   const programs = props.programs ?? [];
+  const registeredStudentAccounts = props.registeredStudentAccounts ?? [];
 
   const handleCreateStudent = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    studentForm.post("/students", {
+    studentForm.post(selectedRegisteredAccount ? "/students/complete-registration" : "/students", {
       preserveScroll: true,
       onSuccess: () => {
-        toast.success("Student account created");
+        toast.success(
+          selectedRegisteredAccount
+            ? "Student profile linked to the registered account"
+            : "Student account created",
+        );
         setCreateOpen(false);
+        setSelectedRegisteredAccount(null);
         studentForm.reset();
       },
-      onError: () => toast.error("Could not create student account"),
+      onError: () =>
+        toast.error(
+          selectedRegisteredAccount
+            ? "Could not link the student profile"
+            : "Could not create student account",
+        ),
     });
+  };
+
+  const openRegisteredAccount = (account: { id: number; name: string; email: string }) => {
+    setSelectedRegisteredAccount(account);
+    studentForm.setData({
+      user_id: String(account.id),
+      name: account.name,
+      email: account.email,
+      student_number: "",
+      phone: "",
+      year_of_study: 3,
+      program_id: programs[0]?.id.toString() ?? "",
+    });
+    setCreateOpen(true);
   };
 
   const filtered = scopedCohort.filter((s) => {
@@ -216,7 +253,11 @@ export default function StudentsPage() {
         <div className="flex items-center gap-2 shrink-0">
           {canCreateStudents && (
             <Button
-              onClick={() => setCreateOpen(true)}
+              onClick={() => {
+                setSelectedRegisteredAccount(null);
+                studentForm.reset();
+                setCreateOpen(true);
+              }}
               size="sm"
               className="h-9 rounded-lg text-xs font-medium gap-1.5"
             >
@@ -236,6 +277,45 @@ export default function StudentsPage() {
           </Button>
         </div>
       </div>
+
+      {canCreateStudents && registeredStudentAccounts.length > 0 && (
+        <Card className="border-border/70">
+          <CardHeader className="p-5 pb-3">
+            <CardTitle className="text-base">New student registrations</CardTitle>
+            <CardDescription>
+              These accounts have registered with your university and need an academic profile
+              before they can use placement features.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2 p-5 pt-2">
+            {registeredStudentAccounts.map((account) => (
+              <div
+                key={account.id}
+                className="flex flex-col justify-between gap-3 rounded-lg border border-border/60 p-3 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="text-sm font-medium">{account.name}</p>
+                  <p className="text-xs text-muted-foreground">{account.email}</p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={programs.length === 0}
+                  onClick={() => openRegisteredAccount(account)}
+                >
+                  Complete student profile
+                </Button>
+              </div>
+            ))}
+            {programs.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                Create an active program before linking student registrations.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── 4 Quiet KPI Summary Cards ── */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -357,55 +437,79 @@ export default function StudentsPage() {
       )}
 
       {canCreateStudents && (
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <Dialog
+          open={createOpen}
+          onOpenChange={(open) => {
+            setCreateOpen(open);
+            if (!open) {
+              setSelectedRegisteredAccount(null);
+              studentForm.reset();
+            }
+          }}
+        >
           <DialogContent className="max-w-lg">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <UserPlus className="size-5 text-primary" />
-                Create Student Account
+                {selectedRegisteredAccount ? "Complete Student Profile" : "Create Student Account"}
               </DialogTitle>
               <DialogDescription className="text-xs leading-relaxed">
-                Create the student login and academic profile. The student will be linked to the
-                selected program.
+                {selectedRegisteredAccount
+                  ? "Link this existing university student account to an academic program."
+                  : "Create the student login and academic profile. The student will be linked to the selected program."}
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleCreateStudent} className="space-y-4 py-2">
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="student-name" className="text-xs font-semibold">
-                    Full name *
-                  </Label>
-                  <Input
-                    id="student-name"
-                    value={studentForm.data.name}
-                    onChange={(event) => studentForm.setData("name", event.target.value)}
-                    required
-                    maxLength={255}
-                    autoComplete="name"
-                  />
-                  {studentForm.errors.name && (
-                    <p className="text-xs text-destructive">{studentForm.errors.name}</p>
-                  )}
-                </div>
+                {selectedRegisteredAccount ? (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label className="text-xs font-semibold">Registered student account</Label>
+                    <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-sm">
+                      <p className="font-medium">{selectedRegisteredAccount.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {selectedRegisteredAccount.email}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="student-name" className="text-xs font-semibold">
+                        Full name *
+                      </Label>
+                      <Input
+                        id="student-name"
+                        value={studentForm.data.name}
+                        onChange={(event) => studentForm.setData("name", event.target.value)}
+                        required
+                        maxLength={255}
+                        autoComplete="name"
+                      />
+                      {studentForm.errors.name && (
+                        <p className="text-xs text-destructive">{studentForm.errors.name}</p>
+                      )}
+                    </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="student-email" className="text-xs font-semibold">
-                    Email *
-                  </Label>
-                  <Input
-                    id="student-email"
-                    type="email"
-                    value={studentForm.data.email}
-                    onChange={(event) => studentForm.setData("email", event.target.value)}
-                    required
-                    maxLength={255}
-                    autoComplete="email"
-                  />
-                  {studentForm.errors.email && (
-                    <p className="text-xs text-destructive">{studentForm.errors.email}</p>
-                  )}
-                </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="student-email" className="text-xs font-semibold">
+                        Email *
+                      </Label>
+                      <Input
+                        id="student-email"
+                        type="email"
+                        value={studentForm.data.email}
+                        onChange={(event) => studentForm.setData("email", event.target.value)}
+                        required
+                        maxLength={255}
+                        autoComplete="email"
+                      />
+                      {studentForm.errors.email && (
+                        <p className="text-xs text-destructive">{studentForm.errors.email}</p>
+                      )}
+                    </div>
+                  </>
+                )}
 
                 <div className="space-y-1.5">
                   <Label htmlFor="student-number" className="text-xs font-semibold">
@@ -497,7 +601,11 @@ export default function StudentsPage() {
                   Cancel
                 </Button>
                 <Button type="submit" disabled={studentForm.processing}>
-                  {studentForm.processing ? "Creating..." : "Create Student"}
+                  {studentForm.processing
+                    ? "Saving..."
+                    : selectedRegisteredAccount
+                      ? "Link Student Profile"
+                      : "Create Student"}
                 </Button>
               </DialogFooter>
             </form>

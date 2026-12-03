@@ -32,6 +32,16 @@ class Student extends Model
         return $this->hasMany(Placement::class);
     }
 
+    public function prospectiveCompanies(): HasMany
+    {
+        return $this->hasMany(ProspectiveCompany::class)->orderBy('sort_order');
+    }
+
+    public function supervisorVerificationRequests(): HasMany
+    {
+        return $this->hasMany(HostSupervisorVerificationRequest::class);
+    }
+
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);
