@@ -11,6 +11,7 @@ class Placement extends Model
     protected $fillable = [
         'student_id',
         'organization_id',
+        'prospective_company_id',
         'supervisor_id',
         'university_supervisor_id',
         'start_date',
@@ -20,6 +21,8 @@ class Placement extends Model
         'required_days',
         'status',
         'description',
+        'acceptance_letter_path',
+        'student_confirmed_at',
     ];
 
     protected function casts(): array
@@ -27,6 +30,7 @@ class Placement extends Model
         return [
             'start_date' => 'date',
             'end_date' => 'date',
+            'student_confirmed_at' => 'datetime',
         ];
     }
 
@@ -38,6 +42,11 @@ class Placement extends Model
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
+    }
+
+    public function prospectiveCompany(): BelongsTo
+    {
+        return $this->belongsTo(ProspectiveCompany::class);
     }
 
     public function supervisor(): BelongsTo

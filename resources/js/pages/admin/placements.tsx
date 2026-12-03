@@ -52,13 +52,15 @@ type ServerPlacement = {
   organization_id: string | number;
   supervisor_id?: string | number | null;
   description?: string | null;
-  organization?: { industry?: string | null };
+  organization?: { name?: string | null; industry?: string | null };
   start_date?: string | null;
   end_date?: string | null;
   status?: string | null;
   days_per_week?: number | null;
   duration_months?: number | null;
   required_days?: number | null;
+  acceptance_letter_path?: string | null;
+  student_confirmed_at?: string | null;
 };
 
 function parseDateOnly(value: string): Date | null {
@@ -147,6 +149,9 @@ function toMockPlacement(placement: ServerPlacement): MockInternship {
       placement.status === "completed" || placement.status === "pending"
         ? placement.status
         : "active",
+    organization_name: placement.organization?.name ?? undefined,
+    acceptance_letter_path: placement.acceptance_letter_path ?? null,
+    student_confirmed_at: placement.student_confirmed_at ?? null,
   };
 }
 
@@ -256,7 +261,8 @@ export default function AdminPage() {
     return p?.full_name || p?.email || `ID #${id}`;
   };
 
-  const orgNameOf = (id: string) => orgsList.find((o) => String(o.id) === String(id))?.name ?? "—";
+  const orgNameOf = (id: string, placement?: MockInternship) =>
+    orgsList.find((o) => String(o.id) === String(id))?.name ?? placement?.organization_name ?? "—";
 
   function openEditOrg(item: MockOrganization) {
     setEditingOrgId(item.id);
@@ -572,6 +578,7 @@ export default function AdminPage() {
                         <TableHead>Organization</TableHead>
                         <TableHead>Supervisor</TableHead>
                         <TableHead>Period</TableHead>
+                        <TableHead>Student Confirmation</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
@@ -580,10 +587,29 @@ export default function AdminPage() {
                       {placementsList.map((i) => (
                         <TableRow key={i.id}>
                           <TableCell className="font-medium">{nameOf(i.student_id)}</TableCell>
-                          <TableCell>{orgNameOf(i.organization_id)}</TableCell>
+                          <TableCell>{orgNameOf(i.organization_id, i)}</TableCell>
                           <TableCell>{nameOf(i.supervisor_id)}</TableCell>
                           <TableCell className="whitespace-nowrap text-xs">
                             {i.start_date} → {i.end_date}
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {i.student_confirmed_at ? (
+                              <div className="flex flex-col items-start gap-1">
+                                <span>{new Date(i.student_confirmed_at).toLocaleDateString()}</span>
+                                {i.acceptance_letter_path && (
+                                  <a
+                                    href={`/placements/${i.id}/acceptance-letter`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-primary underline-offset-4 hover:underline"
+                                  >
+                                    View letter
+                                  </a>
+                                )}
+                              </div>
+                            ) : (
+                              "—"
+                            )}
                           </TableCell>
                           <TableCell>
                             <Badge variant="secondary" className="capitalize">

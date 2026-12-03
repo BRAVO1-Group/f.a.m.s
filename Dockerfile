@@ -14,6 +14,8 @@ RUN apt-get update && apt-get install -y \
     && docker-php-ext-install pdo pdo_pgsql pdo_sqlite mbstring zip intl bcmath \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+RUN printf "upload_max_filesize=12M\npost_max_size=13M\n" > /usr/local/etc/php/conf.d/uploads.ini
+
 # Install Node.js 22 for Vite production build
 RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get install -y nodejs \

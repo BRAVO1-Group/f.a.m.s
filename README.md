@@ -306,6 +306,23 @@ npm run build
 
 The output directory `.output/` is ready for zero-config serverless or edge deployment on **Cloudflare Pages / Workers**, **Vercel**, **Netlify**, or **Node.js Docker containers**.
 
+### Render data persistence
+
+The Docker deployment must use a persistent database. The container's local SQLite file is
+ephemeral and production startup now stops rather than silently accepting it. In Render:
+
+1. Create or link a PostgreSQL database to the web service and provide its connection string as
+   `DATABASE_URL`.
+2. On the first database setup only, run `php artisan db:seed --force` from the service shell to
+   create roles, permissions, and the initial demo records. Startup applies migrations but does not
+   reseed on every deploy, so user-created records are not overwritten.
+3. Acceptance letters use Laravel's private local disk. Attach a persistent Render disk at
+   `/var/www/html/storage/app/private`, or configure `FILESYSTEM_DISK=s3` with durable object
+   storage before accepting uploads.
+
+Existing SQLite data is not copied automatically to PostgreSQL; migrate/export it before switching
+databases. Data already lost from an ephemeral container cannot be recovered by a code change.
+
 ---
 
 

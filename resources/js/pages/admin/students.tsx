@@ -26,16 +26,24 @@ import {
   type MockSupervisor,
 } from "@/lib/mock-data";
 
+type RegisteredStudentAccount = {
+  id: number;
+  name: string;
+  email: string;
+  created_at: string;
+  registration_program_id: number;
+  registration_program: {
+    id: number;
+    name: string;
+    department: { name: string } | null;
+  } | null;
+};
+
 export default function StudentsPage() {
   const { userId, role } = useAppUser();
   const { props } = usePage<{
     students?: any[];
-    registeredStudentAccounts?: Array<{
-      id: number;
-      name: string;
-      email: string;
-      created_at: string;
-    }>;
+    registeredStudentAccounts?: RegisteredStudentAccount[];
     programs?: Array<{
       id: number;
       name: string;
@@ -52,11 +60,8 @@ export default function StudentsPage() {
   const [supervisorsList, setSupervisorsList] = useState<MockSupervisor[]>(getStoredSupervisors);
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
-  const [selectedRegisteredAccount, setSelectedRegisteredAccount] = useState<{
-    id: number;
-    name: string;
-    email: string;
-  } | null>(null);
+  const [selectedRegisteredAccount, setSelectedRegisteredAccount] =
+    useState<RegisteredStudentAccount | null>(null);
   const studentForm = useForm({
     user_id: "",
     name: "",
@@ -197,7 +202,7 @@ export default function StudentsPage() {
     });
   };
 
-  const openRegisteredAccount = (account: { id: number; name: string; email: string }) => {
+  const openRegisteredAccount = (account: RegisteredStudentAccount) => {
     setSelectedRegisteredAccount(account);
     studentForm.setData({
       user_id: String(account.id),
@@ -206,7 +211,7 @@ export default function StudentsPage() {
       student_number: "",
       phone: "",
       year_of_study: 3,
-      program_id: programs[0]?.id.toString() ?? "",
+      program_id: String(account.registration_program_id),
     });
     setCreateOpen(true);
   };
@@ -283,8 +288,8 @@ export default function StudentsPage() {
           <CardHeader className="p-5 pb-3">
             <CardTitle className="text-base">New student registrations</CardTitle>
             <CardDescription>
-              These accounts have registered with your university and need an academic profile
-              before they can use placement features.
+              Students choose their program during sign-up. Complete the remaining academic profile
+              details before they use placement features.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 p-5 pt-2">
@@ -296,21 +301,32 @@ export default function StudentsPage() {
                 <div>
                   <p className="text-sm font-medium">{account.name}</p>
                   <p className="text-xs text-muted-foreground">{account.email}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Chosen program: {account.registration_program?.name ?? "Unavailable"}
+                    {account.registration_program?.department?.name
+                      ? ` · ${account.registration_program.department.name}`
+                      : ""}
+                  </p>
                 </div>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={programs.length === 0}
+                  disabled={
+                    !account.registration_program ||
+                    !programs.some((program) => program.id === account.registration_program_id)
+                  }
                   onClick={() => openRegisteredAccount(account)}
                 >
                   Complete student profile
                 </Button>
               </div>
             ))}
-            {programs.length === 0 && (
+            {registeredStudentAccounts.some(
+              (account) => !programs.some((program) => program.id === account.registration_program_id),
+            ) && (
               <p className="text-xs text-muted-foreground">
-                Create an active program before linking student registrations.
+                Reactivate the program selected by each student before completing their profile.
               </p>
             )}
           </CardContent>
@@ -455,7 +471,7 @@ export default function StudentsPage() {
               </DialogTitle>
               <DialogDescription className="text-xs leading-relaxed">
                 {selectedRegisteredAccount
-                  ? "Link this existing university student account to an academic program."
+                  ? "Complete the profile using the program selected by the student."
                   : "Create the student login and academic profile. The student will be linked to the selected program."}
               </DialogDescription>
             </DialogHeader>
@@ -469,6 +485,12 @@ export default function StudentsPage() {
                       <p className="font-medium">{selectedRegisteredAccount.name}</p>
                       <p className="text-xs text-muted-foreground">
                         {selectedRegisteredAccount.email}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Program: {selectedRegisteredAccount.registration_program?.name ?? "Unavailable"}
+                        {selectedRegisteredAccount.registration_program?.department?.name
+                          ? ` · ${selectedRegisteredAccount.registration_program.department.name}`
+                          : ""}
                       </p>
                     </div>
                   </div>
@@ -544,31 +566,33 @@ export default function StudentsPage() {
                   )}
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="student-program" className="text-xs font-semibold">
-                    Program
-                  </Label>
-                  <select
-                    id="student-program"
-                    value={studentForm.data.program_id}
-                    onChange={(event) => studentForm.setData("program_id", event.target.value)}
-                    required={programs.length > 0}
-                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                  >
-                    <option value="">
-                      {programs.length > 0 ? "Select a program" : "No active programs available"}
-                    </option>
-                    {programs.map((program) => (
-                      <option key={program.id} value={program.id}>
-                        {program.name}
-                        {program.department?.name ? ` — ${program.department.name}` : ""}
+                {!selectedRegisteredAccount && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="student-program" className="text-xs font-semibold">
+                      Program
+                    </Label>
+                    <select
+                      id="student-program"
+                      value={studentForm.data.program_id}
+                      onChange={(event) => studentForm.setData("program_id", event.target.value)}
+                      required={programs.length > 0}
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                      <option value="">
+                        {programs.length > 0 ? "Select a program" : "No active programs available"}
                       </option>
-                    ))}
-                  </select>
-                  {studentForm.errors.program_id && (
-                    <p className="text-xs text-destructive">{studentForm.errors.program_id}</p>
-                  )}
-                </div>
+                      {programs.map((program) => (
+                        <option key={program.id} value={program.id}>
+                          {program.name}
+                          {program.department?.name ? ` — ${program.department.name}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                    {studentForm.errors.program_id && (
+                      <p className="text-xs text-destructive">{studentForm.errors.program_id}</p>
+                    )}
+                  </div>
+                )}
 
                 <div className="space-y-1.5">
                   <Label htmlFor="student-year" className="text-xs font-semibold">

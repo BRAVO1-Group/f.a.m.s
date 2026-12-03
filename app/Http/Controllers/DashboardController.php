@@ -70,6 +70,7 @@ class DashboardController extends Controller
         $student = Student::with([
             'program.department.university',
             'placements.organization',
+            'placements.prospectiveCompany',
             'placements.supervisor.user',
             'placements.universitySupervisor.user',
             'placements.universitySupervisor.university',
@@ -80,6 +81,10 @@ class DashboardController extends Controller
 
         $placements = $student?->placements ?? collect();
         $prospectiveCompanies = $student?->prospectiveCompanies ?? collect();
+        $confirmedPlacement = $placements
+            ->filter(fn ($placement) => $placement->prospective_company_id !== null)
+            ->sortByDesc('student_confirmed_at')
+            ->first();
         $supervisorVerificationRequest = $student?->supervisorVerificationRequests()
             ->with('prospectiveCompany')
             ->latest()
@@ -93,6 +98,7 @@ class DashboardController extends Controller
         return [
             'student' => $student,
             'prospectiveCompanies' => $prospectiveCompanies,
+            'confirmedPlacement' => $confirmedPlacement,
             'supervisorVerificationRequest' => $supervisorVerificationRequest,
 
             'activePlacement' => $activePlacement,

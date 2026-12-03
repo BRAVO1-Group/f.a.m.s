@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { getGreeting } from "./get-greeting";
 import {
   StudentPlacementJourney,
+  type ConfirmedPlacement,
   type ProspectiveCompany,
   type SupervisorVerificationRequest,
 } from "./student-placement-journey";
@@ -86,6 +87,7 @@ export type StudentDashboardData = {
     } | null;
   } | null;
   prospectiveCompanies: ProspectiveCompany[];
+  confirmedPlacement: ConfirmedPlacement | null;
   supervisorVerificationRequest: SupervisorVerificationRequest | null;
   activePlacement: StudentPlacement | null;
 
@@ -216,6 +218,7 @@ export function StudentDashboard({ name, dashboardData }: StudentDashboardProps)
         studentNumber={dashboardData.student?.student_number ?? null}
         universityName={dashboardData.student?.program?.department?.university?.name ?? null}
         prospectiveCompanies={dashboardData.prospectiveCompanies ?? []}
+        confirmedPlacement={dashboardData.confirmedPlacement ?? null}
         supervisorVerificationRequest={dashboardData.supervisorVerificationRequest ?? null}
       />
 

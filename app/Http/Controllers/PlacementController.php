@@ -7,6 +7,7 @@ use App\Models\Student;
 use App\Support\UniversityTenant;
 use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class PlacementController extends Controller
 {
@@ -21,6 +22,23 @@ class PlacementController extends Controller
                 ->latest()
                 ->get(),
         ]);
+    }
+
+    public function acceptanceLetter(Request $request, string $id)
+    {
+        $this->authorizeManagement();
+
+        $placement = $this->visiblePlacements($request->user())
+            ->whereKey($id)
+            ->firstOrFail();
+
+        abort_unless(
+            $placement->acceptance_letter_path
+                && Storage::disk()->exists($placement->acceptance_letter_path),
+            404
+        );
+
+        return Storage::disk()->download($placement->acceptance_letter_path);
     }
 
     public function store(Request $request)

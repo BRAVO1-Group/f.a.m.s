@@ -22,17 +22,21 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export type PlacementJourneyState = {
-  confirmedCompanyId: string;
-  confirmationLetterFileName: string;
-  confirmationUploadedAt: string;
-};
-
 export type ProspectiveCompany = {
   id: number;
   name: string;
   industry: string;
   city: string | null;
+};
+
+export type ConfirmedPlacement = {
+  id: number;
+  prospective_company_id: number;
+  start_date: string;
+  end_date: string;
+  status: string;
+  student_confirmed_at: string | null;
+  prospective_company: { name: string } | null;
 };
 
 export type SupervisorVerificationRequest = {
@@ -53,6 +57,7 @@ type StudentPlacementJourneyProps = {
   studentNumber: string | null;
   universityName: string | null;
   prospectiveCompanies: ProspectiveCompany[];
+  confirmedPlacement: ConfirmedPlacement | null;
   supervisorVerificationRequest: SupervisorVerificationRequest | null;
 };
 
@@ -76,13 +81,9 @@ export function StudentPlacementJourney({
   studentNumber,
   universityName,
   prospectiveCompanies,
+  confirmedPlacement,
   supervisorVerificationRequest,
 }: StudentPlacementJourneyProps) {
-  const [journey, setJourney] = useState<PlacementJourneyState>({
-    confirmedCompanyId: "",
-    confirmationLetterFileName: "",
-    confirmationUploadedAt: "",
-  });
   const [activeStageTab, setActiveStageTab] = useState<1 | 2 | 3 | 4>(1);
   const companyForm = useForm({ name: "", industry: "", city: "" });
   const supervisorForm = useForm({
@@ -92,8 +93,14 @@ export function StudentPlacementJourney({
     email: "",
     phone: "",
   });
+  const confirmationForm = useForm({
+    position: "",
+    start_date: new Date().toISOString().slice(0, 10),
+    days_per_week: 5,
+    duration_months: 3,
+    acceptance_letter: null as File | null,
+  });
   const [selectedAcceptedCompanyId, setSelectedAcceptedCompanyId] = useState("");
-  const [uploadedFile, setUploadedFile] = useState("");
   const [confirmUploadDialog, setConfirmUploadDialog] = useState(false);
   const [confirmMentorDialog, setConfirmMentorDialog] = useState(false);
 
@@ -106,9 +113,7 @@ export function StudentPlacementJourney({
     }
   }, [prospectiveCompanies, selectedAcceptedCompanyId]);
 
-  const confirmedCompanyId =
-    journey.confirmedCompanyId ||
-    String(supervisorVerificationRequest?.prospective_company_id ?? "");
+  const confirmedCompanyId = String(confirmedPlacement?.prospective_company_id ?? "");
   const confirmedCompany = prospectiveCompanies.find(
     (company) => String(company.id) === confirmedCompanyId,
   );
@@ -116,10 +121,6 @@ export function StudentPlacementJourney({
     supervisorVerificationRequest?.prospective_company_id === Number(confirmedCompanyId)
       ? supervisorVerificationRequest
       : null;
-
-  function updateJourney(patch: Partial<PlacementJourneyState>) {
-    setJourney((current) => ({ ...current, ...patch }));
-  }
 
   function handleAddProspectiveCompany(e: React.FormEvent) {
     e.preventDefault();
@@ -173,34 +174,42 @@ export function StudentPlacementJourney({
     const selectedCompany = prospectiveCompanies.find(
       (company) => String(company.id) === selectedAcceptedCompanyId,
     );
-    if (!selectedCompany || !uploadedFile.trim()) {
+    if (!selectedCompany || !confirmationForm.data.acceptance_letter) {
       toast.error("Select your accepted company and attach its confirmation letter.");
       return;
     }
 
-    const fileName = uploadedFile.trim();
-    updateJourney({
-      confirmedCompanyId: String(selectedCompany.id),
-      confirmationLetterFileName: fileName,
-      confirmationUploadedAt: new Date().toISOString().slice(0, 10),
-    });
-    supervisorForm.setData("prospective_company_id", String(selectedCompany.id));
-    setConfirmUploadDialog(false);
-    setActiveStageTab(4);
-
-    toast.success("Accepted company confirmed", {
-      description: `Continue by submitting the host supervisor details for ${selectedCompany.name}.`,
+    confirmationForm.transform((data) => ({
+      ...data,
+      prospective_company_id: selectedCompany.id,
+    }));
+    confirmationForm.post("/student/placement-confirmation", {
+      forceFormData: true,
+      preserveScroll: true,
+      onSuccess: () => {
+        confirmationForm.reset();
+        setConfirmUploadDialog(false);
+        setActiveStageTab(4);
+        toast.success("Confirmed placement added to your University Admin's accreditation queue");
+      },
+      onError: (errors) => {
+        toast.error(Object.values(errors).join(" ") || "Could not confirm this placement.");
+      },
     });
   }
 
   function executeSubmitMentorForVerification() {
-    if (!confirmedCompany || !journey.confirmationLetterFileName) {
+    if (!confirmedCompany || !confirmedPlacement) {
       toast.error(
-        "Confirm your accepted company and attach its letter before submitting a supervisor.",
+        "Confirm your accepted company and submit its placement before submitting a supervisor.",
       );
       return;
     }
 
+    supervisorForm.transform((data) => ({
+      ...data,
+      prospective_company_id: confirmedPlacement.prospective_company_id,
+    }));
     supervisorForm.post("/student/host-supervisor-verification", {
       preserveScroll: true,
       onSuccess: () => {
@@ -229,7 +238,7 @@ export function StudentPlacementJourney({
     {
       num: 3 as const,
       title: "3. Upload Acceptance Letter",
-      done: Boolean(journey.confirmedCompanyId && journey.confirmationLetterFileName),
+      done: Boolean(confirmedPlacement),
     },
     {
       num: 4 as const,
@@ -458,7 +467,22 @@ export function StudentPlacementJourney({
               </AlertDescription>
             </Alert>
 
-            {prospectiveCompanies.length === 0 ? (
+            {confirmedPlacement ? (
+              <Alert className="border-border/60 bg-muted/30">
+                <CheckCircle2 className="size-4" />
+                <AlertTitle className="text-xs font-semibold">
+                  {confirmedCompany?.name ?? confirmedPlacement.prospective_company?.name} submitted
+                  for placement accreditation
+                </AlertTitle>
+                <AlertDescription className="text-xs text-muted-foreground">
+                  Your University Admin can review the acceptance letter and placement details.
+                  Status: <strong className="capitalize">{confirmedPlacement.status}</strong>
+                  {confirmedPlacement.student_confirmed_at
+                    ? ` · Submitted ${new Date(confirmedPlacement.student_confirmed_at).toLocaleDateString()}`
+                    : ""}
+                </AlertDescription>
+              </Alert>
+            ) : prospectiveCompanies.length === 0 ? (
               <p className="text-xs text-muted-foreground">
                 Add your prospective company choices in Step 1 first.
               </p>
@@ -483,13 +507,89 @@ export function StudentPlacementJourney({
                   <Input
                     type="file"
                     accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-                    onChange={(event) => setUploadedFile(event.target.files?.[0]?.name ?? "")}
+                    onChange={(event) =>
+                      confirmationForm.setData("acceptance_letter", event.target.files?.[0] ?? null)
+                    }
                     className="h-9 text-xs"
+                    required
                   />
-                  {uploadedFile && (
+                  {confirmationForm.data.acceptance_letter && (
                     <p className="flex items-center gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
                       <Check className="size-3.5 text-[#589E10] dark:text-primary" />
-                      Selected: <span className="font-mono text-foreground">{uploadedFile}</span>
+                      Selected:{" "}
+                      <span className="font-mono text-foreground">
+                        {confirmationForm.data.acceptance_letter.name}
+                      </span>
+                    </p>
+                  )}
+                  {confirmationForm.errors.acceptance_letter && (
+                    <p className="text-xs text-destructive">
+                      {confirmationForm.errors.acceptance_letter}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Placement role</Label>
+                  <Input
+                    value={confirmationForm.data.position}
+                    onChange={(event) => confirmationForm.setData("position", event.target.value)}
+                    placeholder="e.g. Software Engineering Intern"
+                    maxLength={255}
+                    className="h-9 text-xs"
+                    required
+                  />
+                  {confirmationForm.errors.position && (
+                    <p className="text-xs text-destructive">{confirmationForm.errors.position}</p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Placement start date</Label>
+                  <Input
+                    type="date"
+                    value={confirmationForm.data.start_date}
+                    onChange={(event) => confirmationForm.setData("start_date", event.target.value)}
+                    className="h-9 text-xs"
+                    required
+                  />
+                  {confirmationForm.errors.start_date && (
+                    <p className="text-xs text-destructive">{confirmationForm.errors.start_date}</p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Duration (months)</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={confirmationForm.data.duration_months}
+                    onChange={(event) =>
+                      confirmationForm.setData("duration_months", Number(event.target.value))
+                    }
+                    className="h-9 text-xs"
+                    required
+                  />
+                  {confirmationForm.errors.duration_months && (
+                    <p className="text-xs text-destructive">
+                      {confirmationForm.errors.duration_months}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Days per week</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={7}
+                    value={confirmationForm.data.days_per_week}
+                    onChange={(event) =>
+                      confirmationForm.setData("days_per_week", Number(event.target.value))
+                    }
+                    className="h-9 text-xs"
+                    required
+                  />
+                  {confirmationForm.errors.days_per_week && (
+                    <p className="text-xs text-destructive">
+                      {confirmationForm.errors.days_per_week}
                     </p>
                   )}
                 </div>
@@ -498,26 +598,32 @@ export function StudentPlacementJourney({
 
             <div className="flex items-center justify-between gap-3 pt-1">
               <span className="text-[11px] text-muted-foreground">
-                {journey.confirmationUploadedAt
-                  ? `Confirmed ${journey.confirmationUploadedAt}`
+                {confirmedPlacement
+                  ? `Confirmed ${confirmedPlacement.student_confirmed_at ? new Date(confirmedPlacement.student_confirmed_at).toLocaleDateString() : ""}`
                   : "No company confirmed yet"}
               </span>
-              <Button
-                type="button"
-                size="sm"
-                disabled={prospectiveCompanies.length === 0}
-                onClick={() => {
-                  if (!selectedAcceptedCompanyId || !uploadedFile.trim()) {
-                    toast.warning("Select an accepted company and confirmation letter first.");
-                    return;
+              {!confirmedPlacement && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={
+                    prospectiveCompanies.length === 0 ||
+                    !selectedAcceptedCompanyId ||
+                    confirmationForm.processing
                   }
-                  setConfirmUploadDialog(true);
-                }}
-                className="h-8 gap-1.5 text-xs font-semibold"
-              >
-                <Upload className="size-3.5" />
-                Confirm company
-              </Button>
+                  onClick={() => {
+                    if (!selectedAcceptedCompanyId || !confirmationForm.data.acceptance_letter) {
+                      toast.warning("Select an accepted company and confirmation letter first.");
+                      return;
+                    }
+                    setConfirmUploadDialog(true);
+                  }}
+                  className="h-8 gap-1.5 text-xs font-semibold"
+                >
+                  <Upload className="size-3.5" />
+                  Confirm company
+                </Button>
+              )}
             </div>
           </div>
         )}
@@ -611,11 +717,7 @@ export function StudentPlacementJourney({
                   <Button
                     type="button"
                     size="sm"
-                    disabled={
-                      !confirmedCompany ||
-                      !journey.confirmationLetterFileName ||
-                      supervisorForm.processing
-                    }
+                    disabled={!confirmedCompany || !confirmedPlacement || supervisorForm.processing}
                     onClick={() => {
                       if (
                         !supervisorForm.data.name.trim() ||
@@ -654,8 +756,9 @@ export function StudentPlacementJourney({
                 )?.name
               }
             </strong>{" "}
-            as your accepted host company and select{" "}
-            <code className="text-foreground">{uploadedFile}</code>?
+            as your accepted host company, upload{" "}
+            <code className="text-foreground">{confirmationForm.data.acceptance_letter?.name}</code>
+            , and add an active Placement record for University Admin tracking?
           </>
         }
         confirmLabel="Confirm company"

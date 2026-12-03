@@ -108,8 +108,10 @@ class HomeController extends Controller
                 ->where('university_id', UniversityTenant::idFor($user))
                 ->whereHas('roles', fn ($query) => $query->where('slug', 'student'))
                 ->whereDoesntHave('student')
+                ->whereNotNull('registration_program_id')
+                ->with('registrationProgram.department')
                 ->latest()
-                ->get(['id', 'name', 'email', 'created_at']);
+                ->get(['id', 'name', 'email', 'registration_program_id', 'created_at']);
         }
 
         if (in_array($role, ['supervisor', 'university_supervisor'], true)) {
@@ -286,6 +288,7 @@ class HomeController extends Controller
         $placementsQuery = Placement::with([
             'student.user',
             'organization',
+            'prospectiveCompany',
             'supervisor.user',
             'universitySupervisor.user',
             'logbooks',
@@ -312,7 +315,10 @@ class HomeController extends Controller
         $placements = $placementsQuery->latest()->get();
         $students = $studentsQuery->get();
         $supervisors = $supervisorsQuery->get();
-        $organizations = Organization::where('status', 'active')->get();
+        $organizations = Organization::query()
+            ->where('status', 'active')
+            ->orWhereIn('id', $placements->pluck('organization_id'))
+            ->get();
 
         return Inertia::render('admin/placements', [
             'placements' => $placements,

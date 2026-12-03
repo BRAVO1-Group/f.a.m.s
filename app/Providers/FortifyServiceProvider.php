@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Models\Program;
 use App\Models\University;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -53,6 +54,15 @@ class FortifyServiceProvider extends ServiceProvider
                     ->where('status', 'active')
                     ->orderBy('name')
                     ->get(['id', 'name']),
+                'programs' => Program::query()
+                    ->where('status', 'active')
+                    ->whereHas('department', fn ($query) => $query
+                        ->where('status', 'active')
+                        ->whereHas('university', fn ($universityQuery) => $universityQuery
+                            ->where('status', 'active')))
+                    ->with('department:id,name,university_id')
+                    ->orderBy('name')
+                    ->get(['id', 'department_id', 'name', 'code']),
             ]);
         });
 

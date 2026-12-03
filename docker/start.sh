@@ -11,6 +11,11 @@ if [ -n "${DATABASE_URL:-}" ]; then
     export DB_URL="${DB_URL:-$DATABASE_URL}"
 fi
 
+if [ "${APP_ENV:-production}" = "production" ] && [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
+    echo "Production SQLite is not durable across Render deploys. Configure a linked PostgreSQL DATABASE_URL." >&2
+    exit 1
+fi
+
 # Bind Apache to Render's dynamic $PORT
 sed -i "s/Listen 80/Listen ${PORT}/g" /etc/apache2/ports.conf
 sed -i "s/:80/:${PORT}/g" /etc/apache2/sites-available/000-default.conf
@@ -32,9 +37,8 @@ if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
 fi
 chown -R www-data:www-data database storage bootstrap/cache
 
-# Run migrations and seed idempotently
+# Apply schema changes without reseeding user/demo data on each restart.
 php artisan migrate --force
-php artisan db:seed --force
 
 php artisan config:cache
 php artisan route:cache

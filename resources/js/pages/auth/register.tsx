@@ -19,8 +19,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 type UniversityOption = { id: number; name: string };
+type ProgramOption = {
+  id: number;
+  name: string;
+  code: string | null;
+  department: { name: string; university_id: number };
+};
 
-export default function RegisterPage({ universities }: { universities: UniversityOption[] }) {
+export default function RegisterPage({
+  universities,
+  programs,
+}: {
+  universities: UniversityOption[];
+  programs: ProgramOption[];
+}) {
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
 
@@ -28,6 +40,7 @@ export default function RegisterPage({ universities }: { universities: Universit
     name: "",
     email: "",
     university_id: "",
+    program_id: "",
     role: "student",
     password: "",
     password_confirmation: "",
@@ -42,6 +55,10 @@ export default function RegisterPage({ universities }: { universities: Universit
         toast.error(Object.values(errors).join(" ") || "Unable to create your account."),
     });
   };
+  const availablePrograms = programs.filter(
+    (program) => String(program.department.university_id) === data.university_id,
+  );
+
   return (
     <div className="relative isolate min-h-screen overflow-hidden bg-[#f3f6f0] px-4 py-6 dark:bg-[#101710] sm:px-6 sm:py-10">
       <div
@@ -101,7 +118,10 @@ export default function RegisterPage({ universities }: { universities: Universit
                   <select
                     id="university_id"
                     value={data.university_id}
-                    onChange={(event) => setData("university_id", event.target.value)}
+                    onChange={(event) => {
+                      setData("university_id", event.target.value);
+                      setData("program_id", "");
+                    }}
                     required
                     aria-invalid={Boolean(errors.university_id)}
                     aria-describedby={errors.university_id ? "university_id-error" : undefined}
@@ -122,6 +142,40 @@ export default function RegisterPage({ universities }: { universities: Universit
                   {universities.length === 0 && (
                     <p className="text-xs text-muted-foreground">
                       No active universities are available for registration yet.
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="program_id">Your program</Label>
+                  <select
+                    id="program_id"
+                    value={data.program_id}
+                    onChange={(event) => setData("program_id", event.target.value)}
+                    required
+                    disabled={!data.university_id || availablePrograms.length === 0}
+                    aria-invalid={Boolean(errors.program_id)}
+                    aria-describedby={errors.program_id ? "program_id-error" : undefined}
+                    className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm shadow-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <option value="">
+                      {data.university_id ? "Select your program" : "Choose a university first"}
+                    </option>
+                    {availablePrograms.map((program) => (
+                      <option key={program.id} value={program.id}>
+                        {program.name}
+                        {program.department.name ? ` — ${program.department.name}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.program_id && (
+                    <p id="program_id-error" className="text-xs text-destructive">
+                      {errors.program_id}
+                    </p>
+                  )}
+                  {data.university_id && availablePrograms.length === 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      No active programs are available at this university yet.
                     </p>
                   )}
                 </div>

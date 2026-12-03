@@ -70,6 +70,9 @@ export type MockInternship = {
   days_per_week?: number;
   duration_months?: number;
   status: "active" | "completed" | "pending";
+  organization_name?: string | undefined;
+  acceptance_letter_path?: string | null;
+  student_confirmed_at?: string | null;
 };
 
 export type SupervisorType = "organization" | "university";

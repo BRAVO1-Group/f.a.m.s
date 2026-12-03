@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Models\Department;
+use App\Models\Program;
 use App\Models\University;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -33,12 +35,27 @@ class AccountRegistrationTest extends TestCase
             'code' => 'TEST-UNI',
             'status' => 'active',
         ]);
+        $department = Department::create([
+            'university_id' => $university->id,
+            'name' => 'Computing',
+            'code' => 'COMP',
+            'status' => 'active',
+        ]);
+        $program = Program::create([
+            'department_id' => $department->id,
+            'name' => 'Computer Science',
+            'code' => 'CS',
+            'award' => 'BSc',
+            'duration_years' => 4,
+            'status' => 'active',
+        ]);
 
         $response = $this->post('/register', [
             'name' => 'Student Registrant',
             'email' => 'student@example.com',
             'role' => 'student',
             'university_id' => $university->id,
+            'program_id' => $program->id,
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
         ]);
@@ -48,6 +65,8 @@ class AccountRegistrationTest extends TestCase
         $response->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
         $this->assertSame($university->id, $user->university_id);
+        $this->assertSame($program->id, $user->registration_program_id);
+        $this->assertDatabaseMissing('students', ['user_id' => $user->id]);
         $this->assertTrue(Hash::check('Password123!', $user->password));
         $this->assertDatabaseHas('role_user', [
             'user_id' => $user->id,
@@ -60,6 +79,46 @@ class AccountRegistrationTest extends TestCase
             'password' => 'Password123!',
         ])->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_students_cannot_select_a_program_from_another_university(): void
+    {
+        $universityA = University::create([
+            'name' => 'University A',
+            'code' => 'UNI-A',
+            'status' => 'active',
+        ]);
+        $universityB = University::create([
+            'name' => 'University B',
+            'code' => 'UNI-B',
+            'status' => 'active',
+        ]);
+        $department = Department::create([
+            'university_id' => $universityB->id,
+            'name' => 'Computing',
+            'code' => 'COMP',
+            'status' => 'active',
+        ]);
+        $program = Program::create([
+            'department_id' => $department->id,
+            'name' => 'Computer Science',
+            'code' => 'CS',
+            'award' => 'BSc',
+            'duration_years' => 4,
+            'status' => 'active',
+        ]);
+
+        $this->post('/register', [
+            'name' => 'Student Registrant',
+            'email' => 'student@example.com',
+            'role' => 'student',
+            'university_id' => $universityA->id,
+            'program_id' => $program->id,
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ])->assertSessionHasErrors('program_id');
+
+        $this->assertDatabaseMissing('users', ['email' => 'student@example.com']);
     }
 
     public function test_supervisors_and_university_admins_cannot_self_register(): void

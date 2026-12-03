@@ -89,7 +89,6 @@ class StudentController extends Controller
             'student_number' => ['required', 'string', 'max:100', 'unique:students,student_number'],
             'phone' => ['nullable', 'string', 'max:50'],
             'year_of_study' => ['nullable', 'integer', 'min:1', 'max:6'],
-            'program_id' => ['required', 'exists:programs,id'],
             'status' => ['nullable', 'string', 'max:50'],
         ]);
 
@@ -98,26 +97,28 @@ class StudentController extends Controller
             ->where('university_id', $universityId)
             ->whereHas('roles', fn ($query) => $query->where('slug', 'student'))
             ->whereDoesntHave('student')
+            ->whereNotNull('registration_program_id')
             ->firstOrFail();
 
-        abort_unless(
-            UniversityTenant::programs($user)
-                ->whereKey($validated['program_id'])
-                ->where('status', 'active')
-                ->whereHas('department', fn ($query) => $query->where('status', 'active'))
-                ->exists(),
-            422,
-            'Select an active program from your university workspace.'
-        );
+        $program = UniversityTenant::programs($user)
+            ->whereKey($registeredAccount->registration_program_id)
+            ->where('status', 'active')
+            ->whereHas('department', fn ($query) => $query->where('status', 'active'))
+            ->firstOrFail();
 
-        $student = Student::create([
-            'user_id' => $registeredAccount->id,
-            'program_id' => $validated['program_id'],
-            'student_number' => $validated['student_number'],
-            'phone' => $validated['phone'] ?? null,
-            'year_of_study' => $validated['year_of_study'] ?? 3,
-            'status' => $validated['status'] ?? 'active',
-        ]);
+        $student = DB::transaction(function () use ($registeredAccount, $program, $validated) {
+            $student = Student::create([
+                'user_id' => $registeredAccount->id,
+                'program_id' => $program->id,
+                'student_number' => $validated['student_number'],
+                'phone' => $validated['phone'] ?? null,
+                'year_of_study' => $validated['year_of_study'] ?? 3,
+                'status' => $validated['status'] ?? 'active',
+            ]);
+            $registeredAccount->update(['registration_program_id' => null]);
+
+            return $student;
+        });
 
         return $request->wantsJson()
             ? response()->json(['student' => $student->load('user')], 201)

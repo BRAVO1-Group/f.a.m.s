@@ -18,6 +18,7 @@ use App\Models\Organization;
     'email',
     'password',
     'university_id',
+    'registration_program_id',
     'organization_id',
     'email_verified_at',
 ])]
@@ -55,6 +56,12 @@ class User extends Authenticatable
     {
         return $this->belongsTo(University::class);
     }
+
+    public function registrationProgram(): BelongsTo
+    {
+        return $this->belongsTo(Program::class, 'registration_program_id');
+    }
+
     public function organization(): BelongsTo
    {
     return $this->belongsTo(Organization::class);

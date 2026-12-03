@@ -62,6 +62,10 @@ Route::middleware(['auth', EnsureUniversityWorkspaceIsActive::class])->group(fun
     Route::get('/admin', [HomeController::class, 'placements'])->name('admin');
     Route::post('/student/prospective-companies', [StudentPlacementJourneyController::class, 'storeCompany'])
         ->name('student.prospective-companies.store');
+    Route::post('/student/placement-confirmation', [
+        StudentPlacementJourneyController::class,
+        'submitPlacementConfirmation',
+    ])->name('student.placement-confirmation.store');
     Route::post('/student/host-supervisor-verification', [StudentPlacementJourneyController::class, 'submitSupervisorVerification'])
         ->name('student.host-supervisor-verification.store');
     Route::patch('/host-supervisor-verification-requests/{verificationRequest}', [
@@ -126,6 +130,8 @@ Route::middleware(['auth', EnsureUniversityWorkspaceIsActive::class])->group(fun
     // Placement operations
     Route::post('/placements', [PlacementController::class, 'store'])
         ->name('placements.store');
+    Route::get('/placements/{id}/acceptance-letter', [PlacementController::class, 'acceptanceLetter'])
+        ->name('placements.acceptance-letter');
 
     Route::put('/placements/{id}', [PlacementController::class, 'update'])
         ->name('placements.update');

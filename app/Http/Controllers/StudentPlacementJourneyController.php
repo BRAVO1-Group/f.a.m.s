@@ -3,11 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\HostSupervisorVerificationRequest;
+use App\Models\Organization;
+use App\Models\Placement;
 use App\Models\Student;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
 
 class StudentPlacementJourneyController extends Controller
 {
@@ -37,6 +43,114 @@ class StudentPlacementJourneyController extends Controller
         ]);
 
         return back()->with('success', 'Prospective company added.');
+    }
+
+    public function submitPlacementConfirmation(Request $request)
+    {
+        $student = $this->studentFor($request);
+        $studentUniversityId = $student->program()
+            ->with('department')
+            ->first()?->department?->university_id;
+
+        abort_unless(
+            $studentUniversityId
+                && (int) $request->user()->university_id === (int) $studentUniversityId,
+            403,
+            'Your student profile must belong to your university before confirming a placement.'
+        );
+
+        $validated = $request->validate([
+            'prospective_company_id' => [
+                'required',
+                Rule::exists('prospective_companies', 'id')
+                    ->where(fn ($query) => $query->where('student_id', $student->id)),
+            ],
+            'position' => ['required', 'string', 'max:255'],
+            'start_date' => ['required', 'date', 'after_or_equal:today'],
+            'days_per_week' => ['required', 'integer', 'min:1', 'max:7'],
+            'duration_months' => ['required', 'integer', 'min:1', 'max:60'],
+            'acceptance_letter' => [
+                'required',
+                'file',
+                'mimes:pdf,png,jpg,jpeg,doc,docx',
+                'max:10240',
+            ],
+        ]);
+
+        $storedPath = null;
+
+        try {
+            DB::transaction(function () use (
+                $student,
+                $validated,
+                $request,
+                &$storedPath
+            ) {
+                $lockedStudent = Student::query()
+                    ->lockForUpdate()
+                    ->findOrFail($student->id);
+
+                if ($lockedStudent->placements()->whereIn('status', ['pending', 'active'])->exists()) {
+                    throw ValidationException::withMessages([
+                        'prospective_company_id' => 'You already have a pending or active placement.',
+                    ]);
+                }
+
+                $company = $lockedStudent->prospectiveCompanies()
+                    ->whereKey($validated['prospective_company_id'])
+                    ->firstOrFail();
+                $organization = Organization::query()
+                    ->whereRaw('LOWER(name) = ?', [$company->normalized_name])
+                    ->first();
+
+                if (! $organization) {
+                    $organization = Organization::create([
+                        'name' => $company->name,
+                        'industry' => $company->industry,
+                        'address' => $company->city,
+                        'status' => 'pending',
+                    ]);
+                }
+
+                $storedPath = $request->file('acceptance_letter')
+                    ->store('placement-confirmations');
+                if (! $storedPath) {
+                    throw new RuntimeException('Could not store the uploaded placement confirmation letter.');
+                }
+
+                $startDate = Carbon::parse($validated['start_date'])->startOfDay();
+                $endDate = $startDate->copy()->addMonthsNoOverflow((int) $validated['duration_months']);
+                $requiredDays = (int) round(
+                    $startDate->diffInDays($endDate) * (int) $validated['days_per_week'] / 7
+                );
+
+                Placement::create([
+                    'student_id' => $lockedStudent->id,
+                    'organization_id' => $organization->id,
+                    'prospective_company_id' => $company->id,
+                    'start_date' => $startDate->toDateString(),
+                    'end_date' => $endDate->toDateString(),
+                    'days_per_week' => $validated['days_per_week'],
+                    'duration_months' => $validated['duration_months'],
+                    'required_days' => $requiredDays,
+                    'status' => 'active',
+                    'description' => trim($validated['position']),
+                    'acceptance_letter_path' => $storedPath,
+                    'student_confirmed_at' => now(),
+                ]);
+            });
+        } catch (Throwable $exception) {
+            if ($storedPath) {
+                Storage::disk()->delete($storedPath);
+            }
+
+            throw $exception;
+        }
+
+        return back()->with(
+            'success',
+            'Your confirmed placement was added to the University Admin accreditation queue.'
+        );
     }
 
     public function submitSupervisorVerification(Request $request)
