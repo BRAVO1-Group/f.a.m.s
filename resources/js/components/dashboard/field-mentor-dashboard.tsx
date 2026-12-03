@@ -546,7 +546,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
                             <span className="text-xs text-muted-foreground font-mono">
                               {act.activity_date}
                             </span>
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-300">
                               Submitted · Pending Approval
                             </span>
                           </div>
@@ -625,7 +625,7 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
                             <span className="font-semibold text-foreground truncate">
                               {act.title}
                             </span>
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[#589E10]/40 bg-[#9CE840]/15 px-2 py-0.5 text-[10px] font-semibold text-[#2D5408] dark:border-[#9CE840]/35 dark:bg-[#9CE840]/12 dark:text-[#9CE840] shrink-0">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#2D5408] dark:text-[#9CE840] shrink-0">
                               <CheckCircle2 className="size-3" />
                               Approved
                             </span>
@@ -803,11 +803,11 @@ export function FieldMentorDashboard({ userId, name }: { userId: string; name: s
                       </div>
                       <Progress value={pct} className="h-1.5" />
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#589E10]/40 bg-[#9CE840]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#2D5408] dark:border-[#9CE840]/40 dark:bg-[#9CE840]/15 dark:text-[#9CE840]">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2D5408] dark:text-[#9CE840]">
                           <CheckCircle2 className="size-3" />
                           {mApproved} Approved
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-300">
                           {mPending} Submitted / Pending
                         </span>
                         <span className="text-muted-foreground">

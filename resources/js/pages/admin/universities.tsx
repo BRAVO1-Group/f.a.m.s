@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { router, useForm, usePage } from "@inertiajs/react";
-import { Building2, GraduationCap, Pencil, Power, ShieldCheck } from "lucide-react";
+import { Building2, GraduationCap, Pencil, Plus, Power, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,7 @@ type UniversityWorkspace = {
 
 export default function UniversitiesPage() {
   const { props } = usePage<{ universities: UniversityWorkspace[] }>();
+  const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const [editingWorkspace, setEditingWorkspace] = useState<UniversityWorkspace | null>(null);
   const [workspaceToToggle, setWorkspaceToToggle] = useState<UniversityWorkspace | null>(null);
   const form = useForm({
@@ -65,6 +66,7 @@ export default function UniversitiesPage() {
       onSuccess: () => {
         form.reset();
         form.setData("country", "Uganda");
+        setCreateWorkspaceOpen(false);
         toast.success("University workspace created");
       },
       onError: () => toast.error("Check the workspace and administrator details."),
@@ -121,27 +123,32 @@ export default function UniversitiesPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="font-display text-2xl font-semibold text-foreground">
-          University Workspaces
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Create, edit, and suspend isolated university workspaces; provision their first University
-          Admin.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-semibold text-foreground">
+            University Workspaces
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Manage isolated university workspaces and their administrators.
+          </p>
+        </div>
+        <Button type="button" onClick={() => setCreateWorkspaceOpen(true)}>
+          <Plus className="size-4" />
+          Create workspace
+        </Button>
       </header>
 
-      <Card className="shadow-card">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Building2 className="size-4" />
-            Create a workspace
-          </CardTitle>
-          <CardDescription>
-            University records, accounts, and academic activity are kept within their workspace.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Dialog open={createWorkspaceOpen} onOpenChange={setCreateWorkspaceOpen}>
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Building2 className="size-5 text-primary" />
+              Create university workspace
+            </DialogTitle>
+            <DialogDescription>
+              Configure the workspace and provision its initial University Admin.
+            </DialogDescription>
+          </DialogHeader>
           <form onSubmit={createWorkspace} className="space-y-6">
             <section className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -172,8 +179,12 @@ export default function UniversitiesPage() {
                   id="workspace-country"
                   value={form.data.country}
                   onChange={(event) => form.setData("country", event.target.value)}
+                  aria-invalid={Boolean(form.errors.country)}
                   required
                 />
+                {form.errors.country && (
+                  <p className="text-xs text-destructive">{form.errors.country}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="workspace-email">University contact email</Label>
@@ -281,19 +292,30 @@ export default function UniversitiesPage() {
                     onChange={(event) =>
                       form.setData("admin_password_confirmation", event.target.value)
                     }
+                    aria-invalid={Boolean(form.errors.admin_password_confirmation)}
                     required
                   />
+                  {form.errors.admin_password_confirmation && (
+                    <p className="text-xs text-destructive">
+                      {form.errors.admin_password_confirmation}
+                    </p>
+                  )}
                 </div>
               </div>
             </section>
 
-            <Button type="submit" disabled={form.processing}>
-              <Building2 className="size-4" />
-              {form.processing ? "Creating workspace…" : "Create university workspace"}
-            </Button>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setCreateWorkspaceOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={form.processing}>
+                <Building2 className="size-4" />
+                {form.processing ? "Creating workspace…" : "Create workspace"}
+              </Button>
+            </DialogFooter>
           </form>
-        </CardContent>
-      </Card>
+        </DialogContent>
+      </Dialog>
 
       <section className="space-y-3">
         <div>

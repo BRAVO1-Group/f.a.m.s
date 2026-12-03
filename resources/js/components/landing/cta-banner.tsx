@@ -12,7 +12,7 @@ export function CtaBanner() {
           <div className="pointer-events-none absolute -right-20 -bottom-20 size-80 rounded-full bg-primary-foreground/10 blur-3xl" />
 
           <div className="relative z-10 mx-auto max-w-3xl space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold">
               <Sparkles className="size-3.5 text-accent" />
               <span>Accreditation Ready in Under 48 Hours</span>
             </div>

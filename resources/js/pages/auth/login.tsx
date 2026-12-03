@@ -15,7 +15,7 @@ import {
 import { toast } from "sonner";
 
 import { BrandLogo } from "@/components/ui/brand-logo";
-import { WALKTHROUGH_ROLE_KEY, WALKTHROUGH_STORAGE_KEY } from "@/pages/walkthrough";
+import { WALKTHROUGH_STORAGE_KEY } from "@/pages/walkthrough";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -78,6 +78,7 @@ export default function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [mode, setMode] = useState<"login" | "school_id" | "info">("login");
   const [schoolIdInput, setSchoolIdInput] = useState("");
+  const [schoolIdError, setSchoolIdError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [ssoLoading, setSsoLoading] = useState(false);
 
@@ -93,19 +94,6 @@ export default function AuthPage() {
       if (done !== "1") {
         router.visit("/walkthrough", { replace: true });
         return;
-      }
-
-      const selectedRole = localStorage.getItem(WALKTHROUGH_ROLE_KEY);
-      const roleEmailMap: Record<string, string> = {
-        student: "alice@university.ac.ug",
-        supervisor: "james.otieno@techcorp.co.ug",
-        academic: "joyce.chelanga@university.ac.ug",
-        admin: "dean@university.ac.ug",
-      };
-      const selectedEmail = selectedRole ? roleEmailMap[selectedRole] : undefined;
-
-      if (selectedEmail && !data.email) {
-        setData((prev) => ({ ...prev, email: selectedEmail }));
       }
     } catch {
       // ignore storage errors
@@ -171,13 +159,18 @@ export default function AuthPage() {
   function handleSchoolIdContinue(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const normalized = schoolIdInput.trim().toLowerCase();
-    const matched =
-      DEMO_ACCOUNTS.find(
-        (acc) =>
-          acc.schoolId.toLowerCase() === normalized ||
-          acc.email.toLowerCase() === normalized,
-      ) ?? DEMO_ACCOUNTS[0]!;
+    const matched = DEMO_ACCOUNTS.find(
+      (acc) => acc.schoolId.toLowerCase() === normalized || acc.email.toLowerCase() === normalized,
+    );
 
+    if (!matched) {
+      setSchoolIdError(
+        "That ID is not a demo account. Sign in with the email address used to register.",
+      );
+      return;
+    }
+
+    setSchoolIdError(null);
     setData({
       email: matched.email,
       password: "InternTrack@2026!",
@@ -279,9 +272,7 @@ export default function AuthPage() {
                           required
                           className="h-10"
                         />
-                        {errors.email && (
-                          <p className="text-xs text-destructive">{errors.email}</p>
-                        )}
+                        {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
                       </div>
 
                       <div className="grid gap-2">
@@ -417,21 +408,28 @@ export default function AuthPage() {
                   {mode === "school_id" && (
                     <form onSubmit={handleSchoolIdContinue} className="flex flex-col gap-4">
                       <div className="grid gap-2">
-                        <Label htmlFor="school-id-input">
-                          Student Registration / University Staff ID
-                        </Label>
+                        <Label htmlFor="school-id-input">Demo student or staff ID</Label>
                         <Input
                           id="school-id-input"
                           type="text"
                           value={schoolIdInput}
-                          onChange={(e) => setSchoolIdInput(e.target.value)}
-                          placeholder="e.g. 22/U/10428/PS or MAK-STF-004"
+                          onChange={(e) => {
+                            setSchoolIdInput(e.target.value);
+                            setSchoolIdError(null);
+                          }}
+                          placeholder="e.g. MAK/2024/001 or MAK-STF-004"
                           required
                           className="h-10 font-mono"
                         />
                         <p className="text-[11px] text-muted-foreground">
-                          Demo School IDs are shown in each role button&apos;s tooltip.
+                          This shortcut is for demo accounts. Use your registered email for your
+                          account.
                         </p>
+                        {schoolIdError && (
+                          <p role="alert" className="text-xs text-destructive">
+                            {schoolIdError}
+                          </p>
+                        )}
                       </div>
 
                       <Button type="submit" className="w-full font-semibold">

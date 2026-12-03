@@ -271,7 +271,7 @@ export default function WalkthroughPage() {
                 <div className="space-y-5">
                   <div className="flex items-center justify-between">
                     <Skeleton className="h-8 w-36 rounded-xl" />
-                    <Skeleton className="h-6 w-20 rounded-full" />
+                    <Skeleton className="h-6 w-20 rounded-md" />
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     <Skeleton className="h-2 w-full rounded-full" />
@@ -468,7 +468,7 @@ export default function WalkthroughPage() {
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9CE840]">
                     Selected Configuration
                   </span>
-                  <span className="rounded-full bg-[#9CE840]/20 px-2.5 py-0.5 text-[10px] font-semibold text-[#9CE840]">
+                  <span className="text-[10px] font-semibold text-[#9CE840]">
                     First-Time Setup
                   </span>
                 </div>

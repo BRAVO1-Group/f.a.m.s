@@ -127,10 +127,10 @@ export function NotificationCenter({
           {unreadCount > 0 && (
             <span
               className={cn(
-                "absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none ring-2 ring-background",
+                "absolute -top-0.5 -right-0.5 min-w-4 text-center text-[10px] font-bold leading-none",
                 hasCriticalUnread
-                  ? "bg-destructive text-white"
-                  : "bg-primary text-primary-foreground",
+                  ? "text-destructive"
+                  : "text-primary",
               )}
             >
               {unreadCount > 9 ? "9+" : unreadCount}

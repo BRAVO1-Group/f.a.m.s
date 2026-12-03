@@ -302,8 +302,8 @@ export function StudentDashboard({ userId, name }: { userId: string; name: strin
             <div className="flex items-center justify-between">
               <CardTitle className="text-base font-semibold">Today's Shift Status</CardTitle>
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                  isCheckedIn ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                  isCheckedIn ? "text-success" : "text-muted-foreground"
                 }`}
               >
                 <span

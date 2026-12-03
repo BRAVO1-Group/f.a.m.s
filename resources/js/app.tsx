@@ -7,6 +7,7 @@ import type { ComponentType } from "react";
 
 import { AppShell } from "@/layouts/app-layout";
 import type { AppRole } from "@/lib/auth";
+import { Toaster } from "@/components/ui/sonner";
 
 type AuthUser = {
   id: number;
@@ -100,6 +101,11 @@ createInertiaApp({
   },
 
   setup({ el, App, props }) {
-    createRoot(el).render(<App {...props} />);
+    createRoot(el).render(
+      <>
+        <Toaster position="top-right" richColors />
+        <App {...props} />
+      </>,
+    );
   },
 });

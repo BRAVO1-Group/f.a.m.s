@@ -73,14 +73,14 @@ function statusLabel(status: ReviewActivity["status"]) {
   return "Submitted · Pending Approval";
 }
 
-function statusPillClass(status: ReviewActivity["status"]) {
+function statusTextClass(status: ReviewActivity["status"]) {
   if (status === "approved") {
-    return "border-[#589E10]/40 bg-[#9CE840]/20 text-[#2D5408] dark:border-[#9CE840]/40 dark:bg-[#9CE840]/15 dark:text-[#9CE840]";
+    return "text-[#2D5408] dark:text-[#9CE840]";
   }
   if (status === "needs_correction") {
-    return "border-destructive/40 bg-destructive/10 text-destructive";
+    return "text-destructive";
   }
-  return "border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300";
+  return "text-amber-800 dark:text-amber-300";
 }
 
 export default function ReviewPage() {
@@ -559,7 +559,7 @@ export default function ReviewPage() {
                           {isAdmin ? a.activity_date : studentName}
                         </span>
                         <span
-                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusPillClass(a.status)}`}
+                          className={`inline-flex items-center text-[10px] font-bold ${statusTextClass(a.status)}`}
                         >
                           {a.status === "approved"
                             ? "Approved"
@@ -598,7 +598,7 @@ export default function ReviewPage() {
                           <ChevronRight className="size-3.5 text-muted-foreground" />
                         </Link>
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold ${statusPillClass(selectedActivity.status)}`}
+                          className={`inline-flex items-center gap-1.5 text-xs font-bold ${statusTextClass(selectedActivity.status)}`}
                         >
                           {selectedActivity.status === "approved" && (
                             <CheckCircle2 className="size-3.5" />

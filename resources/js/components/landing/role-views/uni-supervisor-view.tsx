@@ -19,7 +19,7 @@ export function UniSupervisorView({
       <div className="z-layer-mid it-hero-gradient rounded-2xl p-4 sm:p-5 text-white shadow-lg flex items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[11px] font-semibold">
+            <span className="text-[11px] font-semibold text-white/90">
               ️ Academic &amp; Field Rubrics
             </span>
             <span className="text-[11px] text-white/75">University of Nairobi • Dept. of Software Engineering</span>
@@ -77,7 +77,7 @@ export function UniSupervisorView({
                 Candidate: <strong>Alice Wanjiku (CS/2021/0042)</strong> • TechCorp Kenya Ltd
               </p>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-lime-500/15 text-lime-700 border border-lime-500/30 text-xs font-extrabold">
+            <span className="text-xs font-extrabold text-lime-700">
               A (Distinction) • 4.8/5.0
             </span>
           </div>

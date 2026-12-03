@@ -95,7 +95,7 @@ export function UniAdminView({ focusedCard, paired, exported, onPair, onExport }
                   Pairs Host Field Supervisor + University Assessor &amp; dispatches student-bound login
                 </p>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
+              <span className="text-[10px] font-bold text-indigo-700">
                 Dual Supervision
               </span>
             </div>
@@ -114,7 +114,7 @@ export function UniAdminView({ focusedCard, paired, exported, onPair, onExport }
                   </div>
                   <div>️ Dr. Peter Kamau</div>
                 </div>
-                <span className="px-2 py-0.5 rounded-full bg-lime-100 text-lime-800 font-bold text-[10px]">
+                <span className="text-lime-800 font-bold text-[10px]">
                   Dual-Supervised
                 </span>
               </div>
@@ -132,7 +132,7 @@ export function UniAdminView({ focusedCard, paired, exported, onPair, onExport }
                   </div>
                   <div>️ Dr. Joyce Chelangat</div>
                 </div>
-                <span className="px-2 py-0.5 rounded-full bg-lime-100 text-lime-800 font-bold text-[10px]">
+                <span className="text-lime-800 font-bold text-[10px]">
                   Dual-Supervised
                 </span>
               </div>
@@ -159,8 +159,8 @@ export function UniAdminView({ focusedCard, paired, exported, onPair, onExport }
                 </div>
                 <span
                   className={cn(
-                    "px-2 py-0.5 rounded-full font-bold text-[10px]",
-                    paired ? "bg-lime-100 text-lime-800" : "bg-amber-100 text-amber-900",
+                    "font-bold text-[10px]",
+                    paired ? "text-lime-800" : "text-amber-900",
                   )}
                 >
                   {paired ? "Dual-Supervised" : "Needs Allocation"}
@@ -207,7 +207,7 @@ export function UniAdminView({ focusedCard, paired, exported, onPair, onExport }
                     accreditation:export • Senate PDF
                   </div>
                 </div>
-                <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[9px] font-bold">
+                <span className="text-indigo-700 text-[9px] font-bold">
                   {exported ? "EXPORTED " : "READY"}
                 </span>
               </div>

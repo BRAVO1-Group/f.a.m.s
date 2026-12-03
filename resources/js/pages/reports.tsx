@@ -693,17 +693,17 @@ ${items || "<p>No activities recorded.</p>"}
                       </div>
 
                       {isApproved ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#589E10]/40 bg-[#9CE840]/20 px-2.5 py-0.5 text-xs font-bold text-[#2D5408] dark:border-[#9CE840]/40 dark:bg-[#9CE840]/15 dark:text-[#9CE840]">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2D5408] dark:text-[#9CE840]">
                           <CheckCircle2 className="size-3.5" />
                           Approved &amp; Signed Off
                         </span>
                       ) : isRevision ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/10 px-2.5 py-0.5 text-xs font-bold text-destructive">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-destructive">
                           <RotateCcw className="size-3.5" />
                           Revision Requested
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
                           <Clock className="size-3.5" />
                           Submitted · Pending Approval
                         </span>

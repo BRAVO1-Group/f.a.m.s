@@ -67,7 +67,7 @@ function PageContentSkeleton() {
                   <Skeleton className="h-3.5 w-3/4" />
                   <Skeleton className="h-3 w-1/2" />
                 </div>
-                <Skeleton className="h-6 w-16 rounded-full" />
+                <Skeleton className="h-6 w-16 rounded-md" />
               </div>
             ))}
           </div>

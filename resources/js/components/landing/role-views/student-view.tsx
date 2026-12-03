@@ -27,7 +27,7 @@ export function StudentRoleView({
       <div className="z-layer-mid it-hero-gradient rounded-2xl p-4 sm:p-5 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/90">
               Active Placement • Week 9 of 12
             </span>
             <span className="text-[11px] text-white/75">Target Defense: Sept 30, 2026</span>
@@ -94,7 +94,7 @@ export function StudentRoleView({
             <span className="text-2xl font-extrabold text-zinc-900">{submitted ? 5 : 4}</span>
             <span className="text-xs text-zinc-500">entries</span>
           </div>
-          <span className="inline-block mt-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-lime-500/15 text-lime-700">
+          <span className="inline-block mt-1.5 text-[10px] font-semibold text-lime-700">
             {submitted ? "2 in supervisor review queue" : "1 draft ready to submit"}
           </span>
         </div>
@@ -126,10 +126,10 @@ export function StudentRoleView({
                 <span className="text-xs font-extrabold text-zinc-900">Digital Logbook — Today&apos;s Entry</span>
                 <span
                   className={cn(
-                    "text-[10px] font-bold px-2 py-0.5 rounded-full border",
+                    "text-[10px] font-bold",
                     submitted
-                      ? "border-lime-500 bg-lime-50 text-lime-700"
-                      : "border-amber-400 bg-amber-50 text-amber-800",
+                      ? "text-lime-700"
+                      : "text-amber-800",
                   )}
                 >
                   {submitted ? "Submitted to James Otieno" : "Draft"}
@@ -198,7 +198,7 @@ export function StudentRoleView({
           <div>
             <div className="flex items-center justify-between border-b border-zinc-200 pb-2">
               <span className="text-xs font-extrabold text-zinc-900">Today&apos;s Shift &amp; Milestone</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lime-500/15 text-lime-700 flex items-center gap-1">
+              <span className="text-[10px] font-bold text-lime-700 flex items-center gap-1">
                 <span className="size-1.5 rounded-full bg-lime-500 animate-ping" />
                 Checked In 08:30 AM
               </span>

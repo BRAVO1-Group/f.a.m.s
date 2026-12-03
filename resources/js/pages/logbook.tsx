@@ -78,27 +78,27 @@ function getLogStatusMeta(status: LogbookEntry["status"]) {
     return {
       label: "Approved & Signed Off",
       className:
-        "border-[#589E10]/40 bg-[#9CE840]/20 text-[#2D5408] dark:border-[#9CE840]/40 dark:bg-[#9CE840]/15 dark:text-[#9CE840]",
+        "text-[#2D5408] dark:text-[#9CE840]",
       icon: CheckCircle2,
     };
   }
   if (status === "submitted") {
     return {
       label: "Submitted · Pending Approval",
-      className: "border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300",
+      className: "text-amber-800 dark:text-amber-300",
       icon: Clock,
     };
   }
   if (status === "needs_correction") {
     return {
       label: "Revision Requested",
-      className: "border-destructive/40 bg-destructive/10 text-destructive",
+      className: "text-destructive",
       icon: RotateCcw,
     };
   }
   return {
     label: "Saved Draft",
-    className: "border-border bg-muted text-muted-foreground",
+    className: "text-muted-foreground",
     icon: FilePenLine,
   };
 }
@@ -290,7 +290,7 @@ export default function LogbookPage() {
                       </CardDescription>
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${statusMeta.className}`}
+                      className={`inline-flex items-center gap-1.5 text-xs font-bold ${statusMeta.className}`}
                     >
                       <StatusIcon className="size-3.5" />
                       {statusMeta.label}

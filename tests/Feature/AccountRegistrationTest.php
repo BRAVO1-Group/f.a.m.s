@@ -7,6 +7,7 @@ use App\Models\University;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AccountRegistrationTest extends TestCase
@@ -47,10 +48,18 @@ class AccountRegistrationTest extends TestCase
         $response->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
         $this->assertSame($university->id, $user->university_id);
+        $this->assertTrue(Hash::check('Password123!', $user->password));
         $this->assertDatabaseHas('role_user', [
             'user_id' => $user->id,
             'role_id' => Role::where('slug', 'student')->value('id'),
         ]);
+
+        $this->post('/logout')->assertRedirect();
+        $this->post('/login', [
+            'email' => 'STUDENT@example.com',
+            'password' => 'Password123!',
+        ])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_supervisors_and_university_admins_cannot_self_register(): void

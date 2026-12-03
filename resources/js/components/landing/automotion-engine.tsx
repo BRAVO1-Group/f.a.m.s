@@ -491,17 +491,17 @@ export function AutomotionEngine({
                 <div className="flex items-center justify-between pb-3 mb-1 border-b border-zinc-200 z-layer-base">
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-semibold text-zinc-500">Active Institutional Persona:</span>
-                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span className="text-[11px] font-semibold text-indigo-700">
                       {role.scopeBadge}
                     </span>
                   </div>
 
-                  <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 shadow-sm">
+                  <div className="inline-flex items-center gap-2">
                     <span className="size-6 rounded-full bg-indigo-600/15 text-indigo-700 font-bold text-[10px] flex items-center justify-center">
                       {role.initials}
                     </span>
                     <span className="text-xs font-semibold text-zinc-900">{role.name}</span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-indigo-700">
+                    <span className="text-[10px] font-semibold text-indigo-700">
                       {role.roleLabel}
                     </span>
                     <span className="text-[10px] text-zinc-500">▾</span>

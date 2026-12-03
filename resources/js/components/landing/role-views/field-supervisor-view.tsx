@@ -17,10 +17,10 @@ export function FieldSupervisorView({ focusedCard, approved, onApprove }: FieldS
           <div>
             <div className="flex items-center gap-2">
               <span className="font-extrabold text-xs text-zinc-900">Host Organization Review Queue</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-200 text-indigo-700 bg-white">
+              <span className="text-[10px] font-bold text-indigo-700">
                 TechCorp Kenya Ltd
               </span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-500">
+              <span className="text-[10px] font-semibold text-zinc-500">
                 Received Enterprise Logins
               </span>
             </div>
@@ -30,7 +30,7 @@ export function FieldSupervisorView({ focusedCard, approved, onApprove }: FieldS
             </p>
           </div>
         </div>
-        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-lime-500/15 text-lime-700 border border-lime-500/30 shrink-0">
+        <span className="text-[10px] font-bold text-lime-700 shrink-0">
           ️ Direct Sign-off Authority
         </span>
       </div>
@@ -40,19 +40,19 @@ export function FieldSupervisorView({ focusedCard, approved, onApprove }: FieldS
         <div className="inline-flex items-center gap-1 bg-zinc-100 p-1 rounded-xl border border-zinc-200">
           <span className="px-3 py-1 rounded-lg bg-white text-xs font-bold text-zinc-900 shadow-sm flex items-center gap-1.5">
             Pending{" "}
-            <span className="px-1.5 py-0 rounded-full bg-indigo-600 text-white text-[10px]">
+            <span className="font-bold text-indigo-600 text-[10px]">
               {approved ? 1 : 2}
             </span>
           </span>
           <span className="px-3 py-1 rounded-lg text-xs font-semibold text-zinc-500 flex items-center gap-1.5">
             Approved{" "}
-            <span className="px-1.5 py-0 rounded-full bg-white text-zinc-900 text-[10px]">
+            <span className="font-bold text-zinc-700 text-[10px]">
               {approved ? 4 : 3}
             </span>
           </span>
           <span className="px-3 py-1 rounded-lg text-xs font-semibold text-zinc-500 flex items-center gap-1.5">
             Revisions Requested{" "}
-            <span className="px-1.5 py-0 rounded-full bg-amber-500/20 text-amber-800 text-[10px]">1</span>
+            <span className="font-bold text-amber-800 text-[10px]">1</span>
           </span>
         </div>
 
@@ -79,10 +79,10 @@ export function FieldSupervisorView({ focusedCard, approved, onApprove }: FieldS
                   <h3 className="text-sm font-extrabold text-zinc-900">
                     Vulnerability assessment on customer portal API
                   </h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-200 text-indigo-700 bg-indigo-50">
+                  <span className="text-[10px] font-bold text-indigo-700">
                     Kevin Kiprono
                   </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-lime-500/30 text-lime-700 bg-lime-50">
+                  <span className="text-[10px] font-bold text-lime-700">
                     + Alice Wanjiku
                   </span>
                 </div>
@@ -92,10 +92,10 @@ export function FieldSupervisorView({ focusedCard, approved, onApprove }: FieldS
               </div>
               <span
                 className={cn(
-                  "text-[10px] font-bold px-2.5 py-0.5 rounded-full border",
+                  "text-[10px] font-bold",
                   approved
-                    ? "bg-lime-100 text-lime-800 border-lime-400"
-                    : "bg-indigo-100 text-indigo-800 border-indigo-300",
+                    ? "text-lime-800"
+                    : "text-indigo-800",
                 )}
               >
                 {approved ? "Approved by Host Org" : "Submitted"}

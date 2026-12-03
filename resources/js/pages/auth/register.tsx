@@ -1,6 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { Link, useForm } from "@inertiajs/react";
-import { Eye, EyeOff, GraduationCap, UserRound, Mail, LockKeyhole, ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  LockKeyhole,
+  Mail,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
+import { toast } from "sonner";
 
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { Button } from "@/components/ui/button";
@@ -27,36 +37,45 @@ export default function RegisterPage({ universities }: { universities: Universit
     event.preventDefault();
 
     post("/register", {
-      onSuccess: () => {
-        window.location.href = "/dashboard";
-      },
+      onSuccess: () => toast.success("Account created successfully. Welcome to InternTrack!"),
+      onError: (errors) =>
+        toast.error(Object.values(errors).join(" ") || "Unable to create your account."),
     });
   };
   return (
-    <div className="min-h-screen bg-muted/40 px-4 py-8 sm:px-6 lg:py-12">
-      <div className="mx-auto w-full max-w-6xl">
-        <Card className="overflow-hidden border-0 shadow-elevated">
-          <div className="grid grid-cols-1 lg:grid-cols-2">
-            {/* LEFT SIDE: REGISTRATION FORM */}
-            <CardContent className="p-6 sm:p-8 lg:p-10">
+    <div className="relative isolate min-h-screen overflow-hidden bg-[#f3f6f0] px-4 py-6 dark:bg-[#101710] sm:px-6 sm:py-10">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-28 -top-32 size-96 rounded-full bg-primary/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-40 -right-20 size-[30rem] rounded-full bg-lime-400/10 blur-3xl"
+      />
+      <div className="relative mx-auto w-full max-w-7xl">
+        <Card className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-2xl shadow-emerald-950/10">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr]">
+            <CardContent className="p-6 sm:p-9 lg:p-12">
               <div className="mb-7">
                 <BrandLogo variant="auto" size="md" />
 
-                <h1 className="mt-7 text-3xl font-bold tracking-tight">Create your account</h1>
+                <h1 className="mt-8 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+                  Create your account
+                </h1>
 
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Join InternTrack and get started with your internship journey.
+                <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
+                  Set up your student access and get ready for your internship journey.
                 </p>
               </div>
 
-              <form onSubmit={submit} className="space-y-5">
+              <form onSubmit={submit} className="space-y-4">
                 {Object.keys(errors).length > 0 && (
                   <div
                     role="alert"
-                    className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+                    className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
                   >
                     <p className="font-semibold">Please correct the following:</p>
-                    <ul className="mt-1 list-inside list-disc">
+                    <ul className="mt-1 list-inside list-disc space-y-0.5">
                       {Object.entries(errors).map(([field, message]) => (
                         <li key={field}>{message}</li>
                       ))}
@@ -64,21 +83,21 @@ export default function RegisterPage({ universities }: { universities: Universit
                   </div>
                 )}
 
-                <div className="flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-background">
-                    <GraduationCap className="h-5 w-5 text-primary" />
+                <div className="flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/[0.04] p-4">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <GraduationCap className="size-5" />
                   </div>
                   <div>
                     <p className="text-sm font-semibold">Student account</p>
                     <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                      Public registration is for students. Supervisor and administrator accounts are
+                      Public sign-up is for students. Supervisor and administrator access is
                       provisioned by authorized staff.
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="university_id">University</Label>
+                  <Label htmlFor="university_id">Your university</Label>
                   <select
                     id="university_id"
                     value={data.university_id}
@@ -86,7 +105,7 @@ export default function RegisterPage({ universities }: { universities: Universit
                     required
                     aria-invalid={Boolean(errors.university_id)}
                     aria-describedby={errors.university_id ? "university_id-error" : undefined}
-                    className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm shadow-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <option value="">Select your university</option>
                     {universities.map((university) => (
@@ -100,13 +119,20 @@ export default function RegisterPage({ universities }: { universities: Universit
                       {errors.university_id}
                     </p>
                   )}
+                  {universities.length === 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      No active universities are available for registration yet.
+                    </p>
+                  )}
                 </div>
 
-                {/* FULL NAME */}
                 <div className="space-y-2">
                   <Label htmlFor="name">Full name</Label>
-
                   <div className="relative">
+                    <UserRound
+                      aria-hidden="true"
+                      className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
                     <Input
                       id="name"
                       type="text"
@@ -116,7 +142,7 @@ export default function RegisterPage({ universities }: { universities: Universit
                       aria-invalid={Boolean(errors.name)}
                       aria-describedby={errors.name ? "name-error" : undefined}
                       placeholder="Enter your full name"
-                      className="h-11 w-full pl-10"
+                      className="h-11 w-full rounded-xl pl-10 shadow-sm"
                       autoComplete="name"
                     />
                   </div>
@@ -128,11 +154,13 @@ export default function RegisterPage({ universities }: { universities: Universit
                   )}
                 </div>
 
-                {/* EMAIL */}
                 <div className="space-y-2">
                   <Label htmlFor="email">Email address</Label>
-
                   <div className="relative">
+                    <Mail
+                      aria-hidden="true"
+                      className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
                     <Input
                       id="email"
                       type="email"
@@ -142,7 +170,7 @@ export default function RegisterPage({ universities }: { universities: Universit
                       aria-invalid={Boolean(errors.email)}
                       aria-describedby={errors.email ? "email-error" : undefined}
                       placeholder="you@example.com"
-                      className="h-11 w-full pl-10"
+                      className="h-11 w-full rounded-xl pl-10 shadow-sm"
                       autoComplete="email"
                     />
                   </div>
@@ -154,87 +182,93 @@ export default function RegisterPage({ universities }: { universities: Universit
                   )}
                 </div>
 
-                {/* PASSWORD */}
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
-
-                  <div className="relative">
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      value={data.password}
-                      onChange={(e) => setData("password", e.target.value)}
-                      required
-                      aria-invalid={Boolean(errors.password)}
-                      aria-describedby={errors.password ? "password-error" : undefined}
-                      placeholder="Create a password"
-                      className="h-11 w-full pl-10 pr-11"
-                      autoComplete="new-password"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      aria-label="Toggle password visibility"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <div className="relative">
+                      <LockKeyhole
+                        aria-hidden="true"
+                        className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                      />
+                      <Input
+                        id="password"
+                        type={showPassword ? "text" : "password"}
+                        value={data.password}
+                        onChange={(e) => setData("password", e.target.value)}
+                        required
+                        aria-invalid={Boolean(errors.password)}
+                        aria-describedby={errors.password ? "password-error" : undefined}
+                        placeholder="Create a password"
+                        className="h-11 w-full rounded-xl pl-10 pr-11 shadow-sm"
+                        autoComplete="new-password"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition hover:text-foreground"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                    {errors.password && (
+                      <p id="password-error" className="text-xs text-destructive">
+                        {errors.password}
+                      </p>
+                    )}
                   </div>
 
-                  {errors.password && (
-                    <p id="password-error" className="text-xs text-destructive">
-                      {errors.password}
-                    </p>
-                  )}
-                </div>
-
-                {/* CONFIRM PASSWORD */}
-                <div className="space-y-2">
-                  <Label htmlFor="password_confirmation">Confirm password</Label>
-
-                  <div className="relative">
-                    <Input
-                      id="password_confirmation"
-                      type={showPasswordConfirmation ? "text" : "password"}
-                      value={data.password_confirmation}
-                      onChange={(e) => setData("password_confirmation", e.target.value)}
-                      required
-                      aria-invalid={Boolean(errors.password_confirmation)}
-                      aria-describedby={
-                        errors.password_confirmation ? "password_confirmation-error" : undefined
-                      }
-                      placeholder="Confirm your password"
-                      className="h-11 w-full pl-10 pr-11"
-                      autoComplete="new-password"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => setShowPasswordConfirmation(!showPasswordConfirmation)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      aria-label="Toggle confirmation password visibility"
-                    >
-                      {showPasswordConfirmation ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
+                  <div className="space-y-2">
+                    <Label htmlFor="password_confirmation">Confirm password</Label>
+                    <div className="relative">
+                      <LockKeyhole
+                        aria-hidden="true"
+                        className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                      />
+                      <Input
+                        id="password_confirmation"
+                        type={showPasswordConfirmation ? "text" : "password"}
+                        value={data.password_confirmation}
+                        onChange={(e) => setData("password_confirmation", e.target.value)}
+                        required
+                        aria-invalid={Boolean(errors.password_confirmation)}
+                        aria-describedby={
+                          errors.password_confirmation ? "password_confirmation-error" : undefined
+                        }
+                        placeholder="Confirm your password"
+                        className="h-11 w-full rounded-xl pl-10 pr-11 shadow-sm"
+                        autoComplete="new-password"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPasswordConfirmation(!showPasswordConfirmation)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition hover:text-foreground"
+                        aria-label={
+                          showPasswordConfirmation ? "Hide confirmation" : "Show confirmation"
+                        }
+                      >
+                        {showPasswordConfirmation ? (
+                          <EyeOff className="size-4" />
+                        ) : (
+                          <Eye className="size-4" />
+                        )}
+                      </button>
+                    </div>
+                    {errors.password_confirmation && (
+                      <p id="password_confirmation-error" className="text-xs text-destructive">
+                        {errors.password_confirmation}
+                      </p>
+                    )}
                   </div>
-
-                  {errors.password_confirmation && (
-                    <p id="password_confirmation-error" className="text-xs text-destructive">
-                      {errors.password_confirmation}
-                    </p>
-                  )}
                 </div>
 
-                {/* SUBMIT */}
-                <Button type="submit" className="h-11 w-full" disabled={processing || !data.role}>
-                  {processing ? "Creating account..." : "Create account"}
-
-                  {!processing && <ArrowRight className="ml-2 h-4 w-4" />}
+                <Button
+                  type="submit"
+                  className="h-12 w-full rounded-xl text-sm font-semibold shadow-lg shadow-primary/15"
+                  disabled={processing || !data.role || universities.length === 0}
+                >
+                  {processing ? "Creating your account..." : "Create student account"}
+                  {!processing && <ArrowRight className="ml-2 size-4" />}
                 </Button>
 
                 <p className="text-center text-sm text-muted-foreground">
@@ -243,38 +277,58 @@ export default function RegisterPage({ universities }: { universities: Universit
                     Sign in
                   </Link>
                 </p>
+
+                <div className="flex items-center justify-center gap-2 border-t border-border/60 pt-4 text-[11px] text-muted-foreground">
+                  <ShieldCheck className="size-3.5 text-primary" />
+                  Your account is linked to your selected university.
+                </div>
               </form>
             </CardContent>
 
-            {/* RIGHT SIDE: IMAGE */}
-            <div className="relative hidden min-h-[750px] lg:block">
+            <div className="relative hidden min-h-[700px] overflow-hidden bg-[#10231a] lg:block">
               <img
                 src="/images/auth-3d-scene.jpg"
-                alt="InternTrack registration"
-                className="absolute inset-0 h-full w-full object-cover"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover opacity-75"
               />
-
-              <div className="absolute inset-0 bg-black/50" />
-
-              <div className="relative z-10 flex h-full flex-col justify-end p-12 text-white">
-                <div className="max-w-md">
-                  <h2 className="text-3xl font-bold leading-tight">
-                    Your internship journey starts here.
-                  </h2>
-
-                  <p className="mt-4 text-sm leading-relaxed text-white/80">
-                    Connect students, supervisors and universities through one modern internship
-                    management platform.
+              <div className="absolute inset-0 bg-gradient-to-t from-[#08130c] via-[#08130c]/65 to-[#08130c]/10" />
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-transparent" />
+              <div className="relative z-10 flex h-full flex-col justify-between p-10 xl:p-14">
+                <div className="inline-flex w-fit items-center gap-2 text-xs font-medium text-white/90">
+                  <span className="size-2 rounded-full bg-lime-400 shadow-[0_0_12px_rgba(163,230,53,0.8)]" />
+                  Your next chapter starts here
+                </div>
+                <div className="max-w-lg text-white">
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-lime-300">
+                    Learn by doing
                   </p>
+                  <h2 className="font-display text-4xl font-bold leading-tight xl:text-5xl">
+                    Turn your studies into real-world experience.
+                  </h2>
+                  <p className="mt-5 max-w-md text-sm leading-relaxed text-white/75">
+                    Keep your university, logbook, milestones, and supervisors connected throughout
+                    your attachment.
+                  </p>
+                  <div className="mt-8 flex flex-wrap gap-x-4 gap-y-2 text-xs text-white/75">
+                    <span>
+                      University-linked
+                    </span>
+                    <span>
+                      Student-first
+                    </span>
+                    <span>
+                      Secure access
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </Card>
 
-        {/* FOOTER */}
-        <p className="mt-6 text-center text-xs text-muted-foreground">
-          Accredited University & Host Organization Portal
+        <p className="mt-5 text-center text-xs text-muted-foreground">
+          InternTrack · Accredited University &amp; Host Organization Portal
         </p>
       </div>
     </div>
