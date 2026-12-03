@@ -344,6 +344,17 @@ export const DEMO_USERS: MockUser[] = [
     course: "",
     student_number: "",
   },
+  {
+    id: "system-admin-1",
+    email: "system@admin.com",
+    full_name: "System Administrator",
+    role: "system_admin",
+    roles: ["system_admin"],
+    phone: "",
+    institution: "",
+    course: "",
+    student_number: "",
+  },
 ];
 
 // ── Organizations ───────────────────────────────────────────────────────────
@@ -820,7 +831,7 @@ export const userRoles: { user_id: string; role: AppRole }[] = [
   { user_id: "supervisor-2", role: "university_supervisor" },
   { user_id: "supervisor-3", role: "supervisor" },
   { user_id: "uni-admin-1", role: "uni_admin" },
-  { user_id: "uni-admin-1", role: "system_admin" },
+  { user_id: "system-admin-1", role: "system_admin" },
 ];
 
 // ── Milestones & Weekly Roadmap ─────────────────────────────────────────────
