@@ -101,8 +101,8 @@ The system implements a **5-Tier Role-Based Access Control** hierarchy enforcing
 | **Student Intern**            |  `Tier 1`  | Records daily technical logs, punches attendance timestamps, tracks milestones, generates accredited logbook reports.                                                               |
 | **Host Org Field Supervisor** |  `Tier 2`  | Receives university-issued logins; scoped strictly to assigned student(s); reviews logs, approves daily submissions, adds technical guidance notes, completes industry evaluations. |
 | **Academic Supervisor**       |  `Tier 2`  | Faculty assessor monitoring academic syllabus competencies, visiting assessments, and institutional defense readiness.                                                              |
-| **University Administrator**  | `Tier 3/4` | Provisions supervisor accounts, assigns host organizations/field mentors and academic staff to students, customizes RBAC permissions matrix, audits cohort compliance.              |
-| **System Administrator**      |  `Tier 5`  | Platform-level operations, security policies, backup scheduling, and infrastructure health.                                                                                         |
+| **University Administrator**  | `Tier 3/4` | Provisions supervisor accounts, assigns host organizations/field mentors and academic staff to students, and audits cohort compliance.                                                |
+| **System Administrator**      |  `Tier 5`  | Manages university workspaces and the system-wide RBAC permissions matrix while preserving tenant data isolation.                                                                   |
 
 ---
 
@@ -139,7 +139,7 @@ The system implements a **5-Tier Role-Based Access Control** hierarchy enforcing
 - **Dual-Supervisor Allocation**: Pairs students with an employer field supervisor and a faculty advisor in a single unified workflow.
 - **Credential Dispatch Management**: Generates and dispatches pre-provisioned login credentials directly to corporate supervisors.
 - **Cohort Compliance Dashboard**: Real-time tracking across partner companies (average attendance, total verified entries, at-risk candidates).
-- **Interactive RBAC Permission Matrix**: Grants or restricts fine-grained permissions across all system roles with instant enforcement.
+- **Tenant-Scoped Governance**: Manages accounts, pairings, and cohort compliance within the university; system-wide RBAC is reserved for the System Administrator.
 
 ---
 
@@ -173,11 +173,12 @@ The system implements a **5-Tier Role-Based Access Control** hierarchy enforcing
 
 ### RBAC Control Matrix
 
-- Full-matrix permission manager allowing university administrators to toggle granular permissions across 13 functional privileges:
+- System-Administrator-only, full-matrix permission manager for configuring granular access across 14 permissions:
   - `logbook.create`, `logbook.edit`, `logbook.view_own`, `logbook.view_assigned`, `logbook.approve`
   - `attendance.punch`, `attendance.view_own`, `attendance.view_assigned`
   - `reports.generate`, `reports.export_pdf`
   - `admin.supervisors`, `admin.assignments`, `admin.rbac`
+  - `universities:manage` — create, edit, suspend, and reactivate university workspaces (System Admin)
 - Changes take effect dynamically across all active sessions.
 
 ### Accredited Report Generation & AI Assistant

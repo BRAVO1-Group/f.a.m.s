@@ -30,7 +30,7 @@ class RolePermissionSeeder extends Seeder
             );
         }
 
-        // 2. Define all thirteen permissions
+        // 2. Define system permissions
         $permissions = [
             'logs:create' => [
                 'name' => 'Create Logs',
@@ -97,6 +97,11 @@ class RolePermissionSeeder extends Seeder
                 'description' => 'Export accreditation reports',
                 'category' => 'RBAC Governance & Access Control',
             ],
+            'universities:manage' => [
+                'name' => 'Manage University Workspaces',
+                'description' => 'Create, edit, suspend, and reactivate university workspaces',
+                'category' => 'Platform Administration',
+            ],
         ];
 
         foreach ($permissions as $slug => $details) {
@@ -148,12 +153,12 @@ class RolePermissionSeeder extends Seeder
                 'assessments:view_all',
                 'supervisors:create',
                 'supervisors:assign',
-                'rbac:manage',
                 'accreditation:export',
             ],
 
             'system_admin' => [
                 'rbac:manage',
+                'universities:manage',
             ],
         ];
 

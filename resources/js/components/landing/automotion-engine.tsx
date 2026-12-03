@@ -195,7 +195,7 @@ export function AutomotionEngine({
       );
       timers.push(
         setTimeout(() => {
-          setFocusedCard("admin-card-rbac");
+          setFocusedCard("admin-card-export");
           applyCameraTransform({ rx: 7, ry: -8, rz: 0.3, scale: 0.99, tx: -14, ty: -8 });
           schedulePointer(915, 520, "Exporting Dean Accreditation Dossier (accreditation:export)", true);
           timers.push(
@@ -605,7 +605,7 @@ export function AutomotionEngine({
               title: "️ 4. Uni Admin (Dean)",
               badge: "Tier 4 Dean",
               badgeClass: "bg-purple-500/20 text-purple-300",
-              desc: "Creates supervisor accounts, pairs Host Field and University Supervisors (`supervisors:assign`), governs RBAC & exports dossiers.",
+              desc: "Creates supervisor accounts, pairs Host Field and University Supervisors (`supervisors:assign`) & exports dossiers.",
             },
           ].map((card) => {
             const isAct = activeRole === card.idx;

@@ -58,6 +58,8 @@ export default function RbacPage() {
   }, []);
 
   const handleToggle = (targetRole: AppRole, permissionId: string) => {
+    if (permissionId === "rbac:manage" && targetRole !== "system_admin") return;
+
     setMatrix((prev) => {
       const currentList = prev[targetRole] || [];
       const updated = currentList.includes(permissionId)
@@ -114,8 +116,8 @@ export default function RbacPage() {
             </Badge>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Configure system permissions, enforce security tiers, and define functional clearances
-            across all stakeholder roles.
+            System Admin-only control for role permissions, security tiers, and functional
+            clearances across all stakeholder roles.
           </p>
         </div>
 
@@ -219,6 +221,7 @@ export default function RbacPage() {
                 <SelectItem value="RBAC Governance & Access Control">
                   Governance & Access Control
                 </SelectItem>
+                <SelectItem value="Platform Administration">Platform Administration</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -308,6 +311,7 @@ export default function RbacPage() {
                               checked={isChecked}
                               onCheckedChange={() => handleToggle(r, perm.id)}
                               aria-label={`Toggle ${perm.id} for ${r}`}
+                              disabled={perm.id === "rbac:manage" && r !== "system_admin"}
                             />
                           </div>
                         </TableCell>

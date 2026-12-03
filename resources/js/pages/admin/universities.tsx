@@ -1,9 +1,19 @@
-import { Building2, GraduationCap, ShieldCheck } from "lucide-react";
-import { useForm, usePage } from "@inertiajs/react";
+import { useState } from "react";
+import { router, useForm, usePage } from "@inertiajs/react";
+import { Building2, GraduationCap, Pencil, Power, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -13,6 +23,9 @@ type UniversityWorkspace = {
   code: string;
   country: string;
   email: string | null;
+  phone: string | null;
+  website: string | null;
+  address: string | null;
   status: string;
   departments_count: number;
   admins_count: number;
@@ -20,6 +33,8 @@ type UniversityWorkspace = {
 
 export default function UniversitiesPage() {
   const { props } = usePage<{ universities: UniversityWorkspace[] }>();
+  const [editingWorkspace, setEditingWorkspace] = useState<UniversityWorkspace | null>(null);
+  const [workspaceToToggle, setWorkspaceToToggle] = useState<UniversityWorkspace | null>(null);
   const form = useForm({
     name: "",
     code: "",
@@ -32,6 +47,15 @@ export default function UniversitiesPage() {
     admin_email: "",
     admin_password: "",
     admin_password_confirmation: "",
+  });
+  const editForm = useForm({
+    name: "",
+    code: "",
+    country: "",
+    email: "",
+    phone: "",
+    website: "",
+    address: "",
   });
 
   function createWorkspace(event: React.FormEvent<HTMLFormElement>) {
@@ -47,6 +71,54 @@ export default function UniversitiesPage() {
     });
   }
 
+  function openEditWorkspace(workspace: UniversityWorkspace) {
+    setEditingWorkspace(workspace);
+    editForm.setData({
+      name: workspace.name,
+      code: workspace.code,
+      country: workspace.country,
+      email: workspace.email ?? "",
+      phone: workspace.phone ?? "",
+      website: workspace.website ?? "",
+      address: workspace.address ?? "",
+    });
+  }
+
+  function updateWorkspace(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingWorkspace) return;
+
+    editForm.put(`/universities/${editingWorkspace.id}`, {
+      preserveScroll: true,
+      onSuccess: () => {
+        setEditingWorkspace(null);
+        toast.success("University workspace updated");
+      },
+      onError: () => toast.error("Check the workspace details and try again."),
+    });
+  }
+
+  function toggleWorkspaceStatus() {
+    if (!workspaceToToggle) return;
+
+    const status = workspaceToToggle.status === "active" ? "suspended" : "active";
+    router.patch(
+      `/universities/${workspaceToToggle.id}/status`,
+      { status },
+      {
+        preserveScroll: true,
+        onSuccess: () => {
+          toast.success(
+            status === "active"
+              ? "University workspace reactivated"
+              : "University workspace suspended",
+          );
+        },
+        onError: () => toast.error("Could not update the workspace status."),
+      },
+    );
+  }
+
   return (
     <div className="space-y-6">
       <header>
@@ -54,7 +126,8 @@ export default function UniversitiesPage() {
           University Workspaces
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Create isolated university tenants and provision their first University Admin.
+          Create, edit, and suspend isolated university workspaces; provision their first University
+          Admin.
         </p>
       </header>
 
@@ -271,12 +344,175 @@ export default function UniversitiesPage() {
                   {university.email && (
                     <p className="truncate text-xs text-muted-foreground">{university.email}</p>
                   )}
+                  <div className="flex flex-wrap gap-2 border-t pt-3">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openEditWorkspace(university)}
+                    >
+                      <Pencil className="size-3.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={university.status === "active" ? "destructive" : "outline"}
+                      onClick={() => setWorkspaceToToggle(university)}
+                    >
+                      <Power className="size-3.5" />
+                      {university.status === "active" ? "Suspend" : "Reactivate"}
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             ))}
           </div>
         )}
       </section>
+
+      <Dialog
+        open={Boolean(editingWorkspace)}
+        onOpenChange={(open) => {
+          if (!open) setEditingWorkspace(null);
+        }}
+      >
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit university workspace</DialogTitle>
+            <DialogDescription>
+              Update this workspace’s contact and identifying information.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={updateWorkspace} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="edit-workspace-name">University name</Label>
+                <Input
+                  id="edit-workspace-name"
+                  value={editForm.data.name}
+                  onChange={(event) => editForm.setData("name", event.target.value)}
+                  aria-invalid={Boolean(editForm.errors.name)}
+                  required
+                />
+                {editForm.errors.name && (
+                  <p className="text-xs text-destructive">{editForm.errors.name}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-workspace-code">Workspace code</Label>
+                <Input
+                  id="edit-workspace-code"
+                  value={editForm.data.code}
+                  onChange={(event) => editForm.setData("code", event.target.value)}
+                  aria-invalid={Boolean(editForm.errors.code)}
+                  required
+                />
+                {editForm.errors.code && (
+                  <p className="text-xs text-destructive">{editForm.errors.code}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-workspace-country">Country</Label>
+                <Input
+                  id="edit-workspace-country"
+                  value={editForm.data.country}
+                  onChange={(event) => editForm.setData("country", event.target.value)}
+                  aria-invalid={Boolean(editForm.errors.country)}
+                  required
+                />
+                {editForm.errors.country && (
+                  <p className="text-xs text-destructive">{editForm.errors.country}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-workspace-email">Contact email</Label>
+                <Input
+                  id="edit-workspace-email"
+                  type="email"
+                  value={editForm.data.email}
+                  onChange={(event) => editForm.setData("email", event.target.value)}
+                  aria-invalid={Boolean(editForm.errors.email)}
+                />
+                {editForm.errors.email && (
+                  <p className="text-xs text-destructive">{editForm.errors.email}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-workspace-phone">Phone</Label>
+                <Input
+                  id="edit-workspace-phone"
+                  value={editForm.data.phone}
+                  onChange={(event) => editForm.setData("phone", event.target.value)}
+                  aria-invalid={Boolean(editForm.errors.phone)}
+                />
+                {editForm.errors.phone && (
+                  <p className="text-xs text-destructive">{editForm.errors.phone}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-workspace-website">Website</Label>
+                <Input
+                  id="edit-workspace-website"
+                  type="url"
+                  value={editForm.data.website}
+                  onChange={(event) => editForm.setData("website", event.target.value)}
+                  aria-invalid={Boolean(editForm.errors.website)}
+                />
+                {editForm.errors.website && (
+                  <p className="text-xs text-destructive">{editForm.errors.website}</p>
+                )}
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="edit-workspace-address">Address</Label>
+                <Input
+                  id="edit-workspace-address"
+                  value={editForm.data.address}
+                  onChange={(event) => editForm.setData("address", event.target.value)}
+                  aria-invalid={Boolean(editForm.errors.address)}
+                />
+                {editForm.errors.address && (
+                  <p className="text-xs text-destructive">{editForm.errors.address}</p>
+                )}
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="submit" disabled={editForm.processing}>
+                {editForm.processing ? "Saving…" : "Save changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(workspaceToToggle)}
+        onOpenChange={(open) => {
+          if (!open) setWorkspaceToToggle(null);
+        }}
+        title={
+          workspaceToToggle?.status === "active"
+            ? "Suspend university workspace?"
+            : "Reactivate university workspace?"
+        }
+        description={
+          workspaceToToggle?.status === "active" ? (
+            <>
+              Users in <strong>{workspaceToToggle.name}</strong> will lose access while the
+              workspace is suspended. Its data will be retained and can be restored by reactivating
+              it.
+            </>
+          ) : (
+            <>
+              Users in <strong>{workspaceToToggle?.name}</strong> will regain access to their
+              workspace.
+            </>
+          )
+        }
+        confirmLabel={workspaceToToggle?.status === "active" ? "Suspend workspace" : "Reactivate"}
+        variant={workspaceToToggle?.status === "active" ? "destructive" : "default"}
+        onConfirm={toggleWorkspaceStatus}
+      />
     </div>
   );
 }

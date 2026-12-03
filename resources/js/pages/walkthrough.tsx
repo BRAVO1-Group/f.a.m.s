@@ -78,8 +78,9 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
       {
         id: "admin",
         label: "University Admin",
-        subtitle: "Pairings & RBAC",
-        highlight: "Tier 4 · Provision supervisors, pair host and university supervisors & govern RBAC compliance.",
+        subtitle: "Pairings & accreditation",
+        highlight:
+          "Tier 4 · Provision supervisors, pair host and university supervisors & manage cohort accreditation.",
         icon: ShieldCheck,
       },
     ],

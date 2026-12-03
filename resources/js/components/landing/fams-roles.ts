@@ -180,10 +180,10 @@ export const FAMS_ROLES: FamsRoleConfig[] = [
     name: "Dr. Peter Kamau",
     roleLabel: "University Admin",
     initials: "DP",
-    scopeBadge: "️ Dean of Computing • Institutional Pairing, Credentials & RBAC Matrix",
+    scopeBadge: "️ Dean of Computing • Institutional Pairing, Credentials & Cohort Governance",
     hudIcon: "️",
-    hudPerm: "supervisors:create • supervisors:assign • rbac:manage • accreditation:export",
-    hudTitle: "University Admin Pairing Dual Supervisors & Governing RBAC Matrix",
+    hudPerm: "supervisors:create • supervisors:assign • accreditation:export",
+    hudTitle: "University Admin Pairing Dual Supervisors & Exporting Accreditation Dossiers",
     baseCamera: { rx: 6.5, ry: 6.5, rz: -0.3, scale: 0.96, tx: 0, ty: 0 },
     navGroups: [
       {
@@ -202,11 +202,10 @@ export const FAMS_ROLES: FamsRoleConfig[] = [
         ],
       },
       {
-        cat: "INSTITUTIONAL & RBAC",
+        cat: "INSTITUTIONAL GOVERNANCE",
         items: [
           { label: "Supervisor Accounts", active: false },
           { label: "Supervisor Pairing", active: true },
-          { label: "RBAC Control Matrix", active: false },
           { label: "Placement Accreditation", active: false },
         ],
       },

@@ -62,14 +62,14 @@ export const ROLE_TIERS: Record<
     tier: 4,
     level: "Tier 4: University Dean & Institutional Admin",
     description:
-      "Supervisor creation, student-supervisor assignments, RBAC control matrix, accreditation dossier",
+      "Supervisor creation, student-supervisor assignments, accreditation dossier, and cohort compliance",
     color: "border-border bg-muted text-foreground",
   },
   system_admin: {
     tier: 5,
     level: "Platform Super Administrator",
     description:
-      "Creates and governs isolated university workspaces without handling their student records",
+      "Creates, updates, and suspends university workspaces without handling their student records",
     color: "border-border bg-muted text-foreground",
   },
 };

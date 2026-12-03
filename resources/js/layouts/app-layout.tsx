@@ -173,7 +173,7 @@ const NAV: NavItem[] = [
     to: "/rbac",
     label: "RBAC Control Matrix",
     icon: Lock,
-    roles: ["uni_admin", "system_admin"],
+    roles: ["system_admin"],
     category: "governance",
   },
   {
@@ -203,7 +203,7 @@ const CATEGORY_META: Record<NavCategory, { label: string; icon: typeof LayoutDas
   core: { label: "Overview", icon: LayoutDashboard },
   tracking: { label: "Logbook & Tracking", icon: BookOpen },
   supervision: { label: "Supervisory Controls", icon: ClipboardList },
-  governance: { label: "Institutional & RBAC", icon: Shield },
+  governance: { label: "Governance", icon: Shield },
   account: { label: "Support", icon: LifeBuoy },
 };
 

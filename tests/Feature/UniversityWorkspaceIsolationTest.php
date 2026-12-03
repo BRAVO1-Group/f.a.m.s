@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\Department;
 use App\Models\Logbook;
 use App\Models\Organization;
+use App\Models\Permission;
 use App\Models\Placement;
 use App\Models\Program;
 use App\Models\Role;
@@ -70,10 +71,16 @@ class UniversityWorkspaceIsolationTest extends TestCase
         $this->createUniversity('SOUTH');
         $admin = User::factory()->create(['university_id' => $university->id]);
         $admin->roles()->attach(Role::where('slug', 'uni_admin')->value('id'));
+        $uniAdminRole = Role::where('slug', 'uni_admin')->firstOrFail();
+        $this->assertFalse($uniAdminRole->permissions()->where('slug', 'rbac:manage')->exists());
+        $uniAdminRole->permissions()->syncWithoutDetaching([
+            Permission::where('slug', 'rbac:manage')->value('id'),
+        ]);
 
         $this->actingAs($admin)
             ->get('/universities')
             ->assertForbidden();
+        $this->get('/rbac')->assertForbidden();
 
         $this->post('/universities', [
             'name' => 'Unauthorized Workspace',
@@ -85,7 +92,114 @@ class UniversityWorkspaceIsolationTest extends TestCase
             'admin_password_confirmation' => 'SafeWorkspacePass!26',
         ])->assertForbidden();
 
+        $this->put("/universities/{$university->id}", [
+            'name' => 'Unauthorized Edit',
+            'code' => 'NORTH',
+            'country' => 'Uganda',
+        ])->assertForbidden();
+
+        $this->patch("/universities/{$university->id}/status", [
+            'status' => 'suspended',
+        ])->assertForbidden();
+
         $this->assertDatabaseMissing('universities', ['code' => 'OTHER']);
+        $this->assertDatabaseHas('universities', [
+            'id' => $university->id,
+            'name' => $university->name,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_system_admin_can_edit_suspend_and_reactivate_workspaces(): void
+    {
+        $university = $this->createUniversity('NORTH');
+        $systemAdmin = $this->createUserWithRole('system_admin');
+
+        $this->actingAs($systemAdmin)
+            ->put("/universities/{$university->id}", [
+                'name' => 'Northern University',
+                'code' => 'north',
+                'country' => 'Uganda',
+                'email' => 'contact@north.example.test',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('universities', [
+            'id' => $university->id,
+            'name' => 'Northern University',
+            'code' => 'NORTH',
+            'email' => 'contact@north.example.test',
+        ]);
+
+        $this->actingAs($systemAdmin)
+            ->patch("/universities/{$university->id}/status", [
+                'status' => 'suspended',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('universities', [
+            'id' => $university->id,
+            'status' => 'suspended',
+        ]);
+
+        $this->actingAs($systemAdmin)
+            ->patch("/universities/{$university->id}/status", [
+                'status' => 'active',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('universities', [
+            'id' => $university->id,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_system_admin_without_workspace_permission_cannot_manage_workspaces(): void
+    {
+        $university = $this->createUniversity('NORTH');
+        $systemAdmin = $this->createUserWithRole('system_admin');
+        $systemAdminRole = Role::where('slug', 'system_admin')->firstOrFail();
+        $permissionId = Permission::where('slug', 'universities:manage')->value('id');
+        $systemAdminRole->permissions()->detach($permissionId);
+
+        $this->actingAs($systemAdmin)
+            ->get('/universities')
+            ->assertForbidden();
+
+        $this->actingAs($systemAdmin)
+            ->patch("/universities/{$university->id}/status", [
+                'status' => 'suspended',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('universities', [
+            'id' => $university->id,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_suspended_workspace_users_are_blocked_until_reactivated(): void
+    {
+        $university = $this->createUniversity('SUSPENDED');
+        $universityAdmin = User::factory()->create(['university_id' => $university->id]);
+        $universityAdmin->roles()->attach(Role::where('slug', 'uni_admin')->value('id'));
+        $systemAdmin = $this->createUserWithRole('system_admin');
+
+        $university->update(['status' => 'suspended']);
+
+        $this->actingAs($universityAdmin)
+            ->get('/dashboard')
+            ->assertForbidden();
+
+        $this->actingAs($systemAdmin)
+            ->patch("/universities/{$university->id}/status", [
+                'status' => 'active',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($universityAdmin)
+            ->get('/dashboard')
+            ->assertOk();
     }
 
     public function test_university_admin_lists_and_creates_only_students_in_its_tenant(): void
@@ -231,6 +345,11 @@ class UniversityWorkspaceIsolationTest extends TestCase
                 ->missing('dashboardData.recentPlacements')
                 ->missing('dashboardData.recentLogbooks')
             );
+
+        $this->actingAs($systemAdmin)
+            ->get('/rbac')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('admin/rbac'));
     }
 
     private function createUserWithRole(string $slug): User

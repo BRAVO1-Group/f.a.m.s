@@ -559,7 +559,13 @@ class HomeController extends Controller
 
     public function roles()
     {
-        $this->authorizePermission(auth()->user(), 'rbac:manage');
+        $user = auth()->user();
+        abort_unless(
+            $user->roles()->where('slug', 'system_admin')->exists(),
+            403,
+            'Only the system administrator can manage the RBAC matrix.'
+        );
+        $this->authorizePermission($user, 'rbac:manage');
 
         return Inertia::render('admin/rbac');
     }

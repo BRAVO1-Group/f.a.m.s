@@ -151,16 +151,19 @@ export function getNotificationsForRole(role: AppRole, userId?: string): AppNoti
       });
     }
 
-    items.push({
-      id: "rbac-audit-check",
-      title: "RBAC Permissions Matrix Active",
-      description: "Review role privileges and accreditation export permissions for the current term.",
-      severity: "info",
-      category: "Governance",
-      timestamp: "This week",
-      href: "/rbac",
-      actionLabel: "Open RBAC",
-    });
+    if (role === "system_admin") {
+      items.push({
+        id: "rbac-audit-check",
+        title: "RBAC Permissions Matrix Active",
+        description:
+          "Review role privileges and accreditation export permissions for the current term.",
+        severity: "info",
+        category: "Governance",
+        timestamp: "This week",
+        href: "/rbac",
+        actionLabel: "Open RBAC",
+      });
+    }
   } else if (role === "supervisor" || role === "university_supervisor" || role === "org_admin") {
     const pendingLogs = activities.filter((a) => a.status === "submitted");
     if (pendingLogs.length > 0) {

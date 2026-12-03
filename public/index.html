@@ -1684,9 +1684,9 @@
                       </div>
                     </div>
 
-                    <div id="admin-card-rbac" class="col-span-4 bg-white border border-zinc-200 rounded-xl p-4 flex flex-col justify-between transition-all">
+                    <div id="admin-card-governance" class="col-span-4 bg-white border border-zinc-200 rounded-xl p-4 flex flex-col justify-between transition-all">
                       <div>
-                        <div class="text-xs font-semibold text-zinc-900 border-b border-zinc-200 pb-2.5">Governance &amp; RBAC</div>
+                        <div class="text-xs font-semibold text-zinc-900 border-b border-zinc-200 pb-2.5">University Governance</div>
                         <div class="mt-2.5 space-y-2 text-[11px]">
                           <div class="flex items-center justify-between py-1">
                             <span class="text-zinc-700">Log Override</span>
@@ -1703,7 +1703,7 @@
                         </div>
                       </div>
                       <p class="text-[10px] text-zinc-500 pt-2.5 border-t border-zinc-200">
-                        All 13 institutional permissions enforced per role tier.
+                        University permissions are scoped to this institution.
                       </p>
                     </div>
                   </div>
@@ -1890,14 +1890,14 @@
           name: 'Dr. Peter Kamau',
           roleLabel: 'University Admin',
           initials: 'DP',
-          crumbCat: 'Institutional & RBAC',
+          crumbCat: 'Institutional Governance',
           scopeBadge: 'Supervisor Pairing',
           notifCount: 2,
-          summary: 'Provisions supervisor accounts, pairs dual mentors, governs RBAC, and exports dossiers.',
+          summary: 'Provisions supervisor accounts, pairs dual mentors, and exports accreditation dossiers.',
           baseCamera: { rx: 1.5, ry: 1.5, rz: 0, scale: 0.99, tx: 0, ty: 0 },
           navGroups: [
             { cat: 'OVERVIEW', items: [{ label: 'Dashboard', active: false }] },
-            { cat: 'INSTITUTIONAL & RBAC', items: [{ label: 'Supervisor Accounts', active: false }, { label: 'Supervisor Pairing', active: true }, { label: 'RBAC Matrix', active: false }, { label: 'Accreditation', active: false }] }
+            { cat: 'INSTITUTIONAL GOVERNANCE', items: [{ label: 'Supervisor Accounts', active: false }, { label: 'Supervisor Pairing', active: true }, { label: 'Accreditation', active: false }] }
           ]
         }
       ];
@@ -2354,7 +2354,7 @@
             }, 1200));
 
             scriptTimers.push(setTimeout(() => {
-              focusCard3D('admin-card-rbac');
+              focusCard3D('admin-card-governance');
               movePointerToEl('admin-btn-export', 'Exporting Senate PDF', true);
               scriptTimers.push(setTimeout(triggerAdminExportDossier, 620));
             }, 5000));

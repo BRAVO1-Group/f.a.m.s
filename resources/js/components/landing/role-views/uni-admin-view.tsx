@@ -73,13 +73,13 @@ export function UniAdminView({ focusedCard, paired, exported, onPair, onExport }
           <div className="text-[10px] text-zinc-500">3 Host Org • 3 Faculty</div>
         </div>
         <div className="bg-white border border-zinc-200 rounded-xl p-3 shadow-sm">
-          <div className="text-[10px] font-bold uppercase text-zinc-500">RBAC Governance</div>
+          <div className="text-[10px] font-bold uppercase text-zinc-500">Accreditation Export</div>
           <div className="text-2xl font-extrabold text-indigo-600 mt-1">Tier 4</div>
-          <div className="text-[10px] text-lime-600 font-semibold">13 System Permissions</div>
+          <div className="text-[10px] text-lime-600 font-semibold">University Admin scope</div>
         </div>
       </div>
 
-      {/* Split: Dual-Supervisor Matrix + RBAC Control Matrix */}
+      {/* Split: Dual-Supervisor Matrix + Accreditation Export */}
       <div className="grid grid-cols-12 gap-3.5 flex-1" style={{ transformStyle: "preserve-3d" }}>
         <div
           className={cn(
@@ -186,38 +186,26 @@ export function UniAdminView({ focusedCard, paired, exported, onPair, onExport }
         <div
           className={cn(
             "col-span-5 bg-white border border-zinc-200 rounded-2xl p-3.5 z-layer-mid flex flex-col justify-between",
-            focusedCard === "admin-card-rbac" && "card-3d-focus",
+            focusedCard === "admin-card-export" && "card-3d-focus",
           )}
         >
           <div>
             <div className="flex items-center justify-between border-b border-zinc-200 pb-2">
-              <span className="text-xs font-extrabold text-zinc-900">RBAC Control Matrix (`rbac:manage`)</span>
+              <span className="text-xs font-extrabold text-zinc-900">
+                Accreditation Dossier Export
+              </span>
               <span className="text-[10px] font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
-                DEAN ONLY
+                UNIVERSITY ADMIN
               </span>
             </div>
 
             <div className="mt-2 space-y-1.5 text-[11px]">
-              <div className="flex items-center justify-between p-1.5 rounded-lg bg-zinc-50 border border-zinc-200">
-                <div>
-                  <div className="font-bold text-zinc-900">Administrative Log Override</div>
-                  <div className="text-[9px] font-mono text-zinc-500">logs:override • Arbitrate locked entries</div>
-                </div>
-                <span className="px-2 py-0.5 rounded-full bg-lime-500 text-white text-[9px] font-bold">ENABLED</span>
-              </div>
-
-              <div className="flex items-center justify-between p-1.5 rounded-lg bg-zinc-50 border border-zinc-200">
-                <div>
-                  <div className="font-bold text-zinc-900">Assign Dual Supervisors</div>
-                  <div className="text-[9px] font-mono text-zinc-500">supervisors:assign • Pair Host + Faculty</div>
-                </div>
-                <span className="px-2 py-0.5 rounded-full bg-lime-500 text-white text-[9px] font-bold">ENABLED</span>
-              </div>
-
               <div className="flex items-center justify-between p-1.5 rounded-lg bg-zinc-50 border border-zinc-200 transition-all">
                 <div>
                   <div className="font-bold text-zinc-900">Accreditation Dossier Export</div>
-                  <div className="text-[9px] font-mono text-zinc-500">accreditation:export • Senate PDF</div>
+                  <div className="text-[9px] font-mono text-zinc-500">
+                    accreditation:export • Senate PDF
+                  </div>
                 </div>
                 <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[9px] font-bold">
                   {exported ? "EXPORTED " : "READY"}
@@ -232,7 +220,11 @@ export function UniAdminView({ focusedCard, paired, exported, onPair, onExport }
             className="w-full py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5"
           >
             <span></span>
-            <span>{exported ? "Graduation Board Dossier Exported (PDF)" : "Export Certified Graduation Dossier (PDF)"}</span>
+            <span>
+              {exported
+                ? "Graduation Board Dossier Exported (PDF)"
+                : "Export Certified Graduation Dossier (PDF)"}
+            </span>
           </button>
         </div>
       </div>

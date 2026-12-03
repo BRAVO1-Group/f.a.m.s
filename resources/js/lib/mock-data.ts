@@ -96,7 +96,8 @@ export type PermissionCategory =
   | "Milestones & Deliverables"
   | "Evaluations & Grading"
   | "Supervisors & Placements"
-  | "RBAC Governance & Access Control";
+  | "RBAC Governance & Access Control"
+  | "Platform Administration";
 
 export type MockPermission = {
   id: string;
@@ -190,6 +191,12 @@ export const SYSTEM_PERMISSIONS: MockPermission[] = [
     description: "Generate dean-certified PDF audit reports for university graduation board",
     category: "RBAC Governance & Access Control",
   },
+  {
+    id: "universities:manage",
+    label: "Manage University Workspaces",
+    description: "Create, edit, suspend, and reactivate university workspaces",
+    category: "Platform Administration",
+  },
 ];
 
 export type RolePermissionsMap = Record<AppRole, string[]>;
@@ -226,7 +233,6 @@ export const DEFAULT_ROLE_PERMISSIONS: RolePermissionsMap = {
     "assessments:view_all",
     "supervisors:create",
     "supervisors:assign",
-    "rbac:manage",
     "accreditation:export",
   ],
   system_admin: [
@@ -243,6 +249,7 @@ export const DEFAULT_ROLE_PERMISSIONS: RolePermissionsMap = {
     "supervisors:assign",
     "rbac:manage",
     "accreditation:export",
+    "universities:manage",
   ],
 };
 
@@ -1205,17 +1212,34 @@ export function getStoredRBAC(): RolePermissionsMap {
   if (typeof window === "undefined") return DEFAULT_ROLE_PERMISSIONS;
   try {
     const raw = sessionStorage.getItem(RBAC_STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return normalizeRBAC(JSON.parse(raw) as Partial<RolePermissionsMap>);
   } catch (e) {
     // fallback
   }
   return DEFAULT_ROLE_PERMISSIONS;
 }
 
+function normalizeRBAC(data: Partial<RolePermissionsMap>): RolePermissionsMap {
+  const permissions: RolePermissionsMap = { ...DEFAULT_ROLE_PERMISSIONS, ...data };
+  const nonSystemAdminRoles: AppRole[] = [
+    "student",
+    "supervisor",
+    "university_supervisor",
+    "org_admin",
+    "uni_admin",
+  ];
+
+  for (const role of nonSystemAdminRoles) {
+    permissions[role] = permissions[role].filter((permission) => permission !== "rbac:manage");
+  }
+
+  return permissions;
+}
+
 export function saveStoredRBAC(data: RolePermissionsMap) {
   if (typeof window === "undefined") return;
   try {
-    sessionStorage.setItem(RBAC_STORAGE_KEY, JSON.stringify(data));
+    sessionStorage.setItem(RBAC_STORAGE_KEY, JSON.stringify(normalizeRBAC(data)));
     window.dispatchEvent(new Event("internflow-rbac-change"));
   } catch (e) {
     // fallback

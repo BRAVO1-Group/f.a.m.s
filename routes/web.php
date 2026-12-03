@@ -17,6 +17,7 @@ use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RoleController;
+use App\Http\Middleware\EnsureUniversityWorkspaceIsActive;
 
 
 // PUBLIC PAGE ROUTES
@@ -30,7 +31,7 @@ Route::get('/mentor-onboard', [HomeController::class, 'mentorOnboard'])->name('m
 
 // AUTHENTICATED PAGE ROUTES
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', EnsureUniversityWorkspaceIsActive::class])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/profile', [HomeController::class, 'profile'])->name('profile');
@@ -69,6 +70,10 @@ Route::middleware(['auth'])->group(function () {
         ->name('universities.index');
     Route::post('/universities', [UniversityController::class, 'store'])
         ->name('universities.store');
+    Route::put('/universities/{university}', [UniversityController::class, 'update'])
+        ->name('universities.update');
+    Route::patch('/universities/{university}/status', [UniversityController::class, 'updateStatus'])
+        ->name('universities.status.update');
 
     // Student operations
     Route::post('/students', [StudentController::class, 'store'])

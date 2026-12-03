@@ -151,7 +151,7 @@ export function UniSupervisorView({
             <div className="font-bold text-indigo-950">FACULTY ASSESSOR PERMISSIONS:</div>
             <div className="text-lime-600 font-bold">assessments:grade (Midterm/Final)</div>
             <div className="text-lime-600 font-bold">milestones:certify (Phase Sign-off)</div>
-            <div className="text-rose-500">rbac:manage (Uni Admin / Dean only)</div>
+            <div className="text-rose-500">rbac:manage (System Admin only)</div>
           </div>
         </div>
       </div>

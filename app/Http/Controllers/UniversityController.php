@@ -26,6 +26,7 @@ class UniversityController extends Controller
     public function store(Request $request)
     {
         $this->authorizeSystemManagement($request);
+        $this->normalizeWorkspaceCode($request);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -68,12 +69,74 @@ class UniversityController extends Controller
         return back()->with('success', 'University workspace and administrator created.');
     }
 
+    public function update(Request $request, University $university)
+    {
+        $this->authorizeSystemManagement($request);
+        $this->normalizeWorkspaceCode($request);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'code' => [
+                'required',
+                'string',
+                'max:50',
+                'alpha_dash',
+                Rule::unique('universities', 'code')->ignore($university->id),
+            ],
+            'email' => ['nullable', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'website' => ['nullable', 'url', 'max:255'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'country' => ['required', 'string', 'max:100'],
+        ]);
+
+        $university->update([
+            ...$validated,
+            'code' => strtoupper($validated['code']),
+        ]);
+
+        return back()->with('success', 'University workspace updated.');
+    }
+
+    public function updateStatus(Request $request, University $university)
+    {
+        $this->authorizeSystemManagement($request);
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(['active', 'suspended'])],
+        ]);
+
+        $university->update(['status' => $validated['status']]);
+
+        return back()->with(
+            'success',
+            $university->status === 'active'
+                ? 'University workspace reactivated.'
+                : 'University workspace suspended.'
+        );
+    }
+
     private function authorizeSystemManagement(Request $request): void
     {
         abort_unless(
-            DashboardController::primaryRole($request->user()->roles()->pluck('slug')) === 'system_admin',
+            $request->user()->roles()
+                ->where('slug', 'system_admin')
+                ->whereHas(
+                    'permissions',
+                    fn ($query) => $query->where('slug', 'universities:manage')
+                )
+                ->exists(),
             403,
             'Only the system administrator can manage university workspaces.'
         );
+    }
+
+    private function normalizeWorkspaceCode(Request $request): void
+    {
+        $code = $request->input('code');
+
+        if (is_string($code)) {
+            $request->merge(['code' => strtoupper($code)]);
+        }
     }
 }
